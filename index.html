@@ -132,10 +132,11 @@
    GOOGLE_CLIENT_ID rỗng = tắt khóa. ALLOW: SHA-256 của email (chữ thường) được phép; rỗng = mọi tài khoản Google. */
 const GOOGLE_CLIENT_ID = '496068483901-6vqjrtcr1usct0q08d4fh3fkqdhsgqut.apps.googleusercontent.com';
 const ALLOW = [];
+const LOG_URL = 'https://script.google.com/macros/s/AKfycbwX35QBxPYvCPTdLlG5R9KK3W66C6ieD4B8dGwE9Mk2BHUThLwqsAjwaZB2HagZX8Sn/exec'; // Web app URL của Apps Script ghi danh sách người đăng nhập vào Google Sheet; rỗng = không ghi
 const GATE_TXT = {
-  en: { text: 'Sign in with your Google account once. After that the app works offline.',
+  en: { text: 'Sign in with your Google account once. After that the app works offline. Your email and name are recorded so the app owner knows who uses it.',
         offline: 'Internet is needed for the first sign-in.', denied: e => `${e} is not allowed to use this app.`, fail: 'Sign-in failed. Please try again.' },
-  vi: { text: 'Đăng nhập bằng tài khoản Google một lần. Sau đó app dùng được offline.',
+  vi: { text: 'Đăng nhập bằng tài khoản Google một lần. Sau đó app dùng được offline. Email và tên của bạn được ghi lại để chủ app biết ai đang dùng.',
         offline: 'Lần đăng nhập đầu tiên cần có mạng.', denied: e => `${e} chưa được phép dùng app này.`, fail: 'Đăng nhập không thành công. Thử lại.' }
 };
 const gateT = () => GATE_TXT[(() => { try { return localStorage.getItem('lang'); } catch (e) {} })() === 'vi' ? 'vi' : 'en'];
@@ -154,6 +155,8 @@ async function gateCredential(resp) {
     const email = c.email.toLowerCase();
     if (ALLOW.length && !ALLOW.includes(await sha256(email))) return gateMsg(gateT().denied(email), true);
     localStorage.setItem('auth', JSON.stringify({ email, name: c.name || '', t: Date.now() }));
+    if (LOG_URL) fetch(LOG_URL, { method: 'POST', mode: 'no-cors', keepalive: true, headers: { 'Content-Type': 'text/plain' }, // gửi kèm token để Apps Script tự kiểm tra với Google
+      body: JSON.stringify({ credential: resp.credential, lang: gateT() === GATE_TXT.vi ? 'vi' : 'en', ua: navigator.userAgent }) }).catch(() => {});
     document.body.classList.remove('locked');
     dispatchEvent(new Event('resize')); // app vẽ lại bố cục khi vừa hiện ra
   } catch (e) { gateMsg(gateT().fail, true); }
