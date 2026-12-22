@@ -109,9 +109,74 @@
   @media (max-width:480px){ #nightBtn span{display:none}
     main{padding:10px;gap:12px} #skyCard{padding:12px 6px} header{padding:8px 12px} }
   @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+  /* Màn hình đăng nhập lần đầu */
+  body.locked > :not(#gate){display:none!important}
+  #gate{display:none}
+  body.locked #gate{display:flex;min-height:100vh;align-items:center;justify-content:center;padding:24px}
+  #gate .box{max-width:380px;width:100%;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:24px;text-align:center;display:flex;flex-direction:column;gap:14px;align-items:center}
+  #gate h1{margin:0;font-size:22px} #gate p{margin:0;color:var(--fg2);line-height:1.5}
+  #gateMsg{min-height:1.5em;font-size:14px} #gateMsg.err{color:var(--err)}
 </style>
 </head>
 <body>
+<div id="gate"><div class="box">
+  <svg width="48" height="48" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="none" stroke="currentColor" stroke-width="3"/><path d="M32 8 L38 32 L32 56 L26 32 Z" fill="currentColor" opacity=".85"/></svg>
+  <h1>Celestial Azimuth</h1>
+  <p id="gateText"></p>
+  <div id="gateBtn"></div>
+  <div id="gateMsg" role="status"></div>
+</div></div>
+<script>
+/* ---------- Đăng nhập Google lần đầu (khóa mềm) ----------
+   Đăng nhập 1 lần (cần mạng) → lưu trên máy → các lần sau dùng offline, không hỏi lại.
+   GOOGLE_CLIENT_ID rỗng = tắt khóa. ALLOW: SHA-256 của email (chữ thường) được phép; rỗng = mọi tài khoản Google. */
+const GOOGLE_CLIENT_ID = '496068483901-6vqjrtcr1usct0q08d4fh3fkqdhsgqut.apps.googleusercontent.com';
+const ALLOW = [];
+const GATE_TXT = {
+  en: { text: 'Sign in with your Google account once. After that the app works offline.',
+        offline: 'Internet is needed for the first sign-in.', denied: e => `${e} is not allowed to use this app.`, fail: 'Sign-in failed. Please try again.' },
+  vi: { text: 'Đăng nhập bằng tài khoản Google một lần. Sau đó app dùng được offline.',
+        offline: 'Lần đăng nhập đầu tiên cần có mạng.', denied: e => `${e} chưa được phép dùng app này.`, fail: 'Đăng nhập không thành công. Thử lại.' }
+};
+const gateT = () => GATE_TXT[(() => { try { return localStorage.getItem('lang'); } catch (e) {} })() === 'vi' ? 'vi' : 'en'];
+function gateMsg(s, err) { const m = document.getElementById('gateMsg'); m.textContent = s || ''; m.className = err ? 'err' : ''; }
+function gateAuthed() { try { return !!JSON.parse(localStorage.getItem('auth') || 'null'); } catch (e) { return false; } }
+async function sha256(s) {
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+}
+// Google gọi hàm này sau khi đăng nhập; credential là ID token (JWT)
+async function gateCredential(resp) {
+  try {
+    const p = resp.credential.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    const c = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(p), ch => ch.charCodeAt(0))));
+    if (c.aud !== GOOGLE_CLIENT_ID || !/^(https:\/\/)?accounts\.google\.com$/.test(c.iss) || !c.email || c.email_verified === false) throw 0;
+    const email = c.email.toLowerCase();
+    if (ALLOW.length && !ALLOW.includes(await sha256(email))) return gateMsg(gateT().denied(email), true);
+    localStorage.setItem('auth', JSON.stringify({ email, name: c.name || '', t: Date.now() }));
+    document.body.classList.remove('locked');
+    dispatchEvent(new Event('resize')); // app vẽ lại bố cục khi vừa hiện ra
+  } catch (e) { gateMsg(gateT().fail, true); }
+}
+function gateLoad() {
+  if (!navigator.onLine) return gateMsg(gateT().offline, true);
+  gateMsg('');
+  const s = document.createElement('script');
+  s.src = 'https://accounts.google.com/gsi/client'; s.async = true;
+  s.onload = () => {
+    google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: gateCredential });
+    google.accounts.id.renderButton(document.getElementById('gateBtn'), { theme: 'filled_black', size: 'large', shape: 'pill', text: 'signin_with', locale: gateT() === GATE_TXT.vi ? 'vi' : 'en' });
+  };
+  s.onerror = () => gateMsg(gateT().offline, true);
+  document.head.appendChild(s);
+}
+if (GOOGLE_CLIENT_ID && !gateAuthed()) {
+  document.body.classList.add('locked');
+  document.getElementById('gateText').textContent = gateT().text;
+  gateLoad();
+  addEventListener('online', () => { if (document.body.classList.contains('locked') && !window.google) gateLoad(); });
+}
+</script>
 <header>
   <svg width="28" height="28" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="none" stroke="currentColor" stroke-width="3"/><path d="M32 8 L38 32 L32 56 L26 32 Z" fill="currentColor" opacity=".85"/><circle cx="32" cy="32" r="3" fill="var(--bg)"/></svg>
   <h1>Celestial Azimuth<small data-i18n="subtitle"></small></h1>

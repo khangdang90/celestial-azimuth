@@ -1,6 +1,6 @@
 // Service worker: cache-first toàn bộ app để chạy offline.
 // Khi sửa bất kỳ file nào, tăng VERSION để máy đã cài tải bản mới.
-const VERSION = 'azimuth-v12';
+const VERSION = 'azimuth-v13';
 const FILES = ['./', './index.html', './astro.js', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -12,7 +12,7 @@ self.addEventListener('activate', e => {
 });
 // Network-first: có mạng → lấy bản mới và cập nhật cache; mất mạng → dùng cache.
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET') return;
+  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return; // bỏ qua Google (đăng nhập)
   e.respondWith(
     fetch(e.request).then(res => {
       if (res.ok) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(e.request, copy)); }
