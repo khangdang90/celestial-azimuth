@@ -1,7 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="96" fill="#020617"/>
-  <circle cx="256" cy="256" r="190" fill="none" stroke="#22C55E" stroke-width="22"/>
-  <path d="M256 70 L300 256 L256 442 L212 256 Z" fill="#F8FAFC"/>
-  <path d="M256 70 L300 256 L212 256 Z" fill="#22C55E"/>
-  <circle cx="256" cy="256" r="22" fill="#020617"/>
+  <!-- Icon app: logo "LaK" giống lakCal (chữ đỏ nâu trên nền trắng hồng). Phủ kín ô vuông để Android (maskable) và iPhone tự bo góc; chữ nằm trong vùng an toàn 80%. -->
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#ffe3dc"/></linearGradient></defs>
+  <rect width="512" height="512" fill="url(#g)"/>
+  <g transform="translate(106 132) scale(5.172)" fill="none" stroke="#7c2318" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M7 5v37h30V5"/><circle cx="22.5" cy="28" r="6.5"/><path d="M29 21.5v13M37 25l12-20M40.5 19.5 53 42"/>
+  </g>
 </svg>
