@@ -45,6 +45,11 @@
   #pin .pk i{display:block;font-style:normal;font-size:11px;color:var(--fg2);line-height:1.3}
   #pin .pk span{display:block;font-family:var(--mono);font-size:18px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.25;white-space:nowrap}
   #pin .pk span.e{color:var(--east)} #pin .pk span.w{color:var(--west)} #pin .pk span.bad{color:var(--err)}
+  /* Logo "LaK" giống lakCal: chữ ghép trong ô trắng nổi */
+  header .logo{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(145deg,#fff 0%,#ffe3dc 100%);color:#7c2318;
+    box-shadow:0 6px 16px rgba(0,0,0,.3),0 0 0 2px rgba(255,255,255,.35),inset 0 -2px 0 rgba(124,35,24,.14)}
+  header .logo svg{width:32px;height:27px;fill:none;stroke:currentColor;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+  body.night header .logo{background:#2a0505;color:#ff3b30;box-shadow:none} /* ban đêm: không để ô trắng gây lóa */
   header h1{font-size:18px;margin:0;flex:1;font-weight:600;letter-spacing:.2px;min-width:0}
   header h1 small{display:block;font-size:12px;color:var(--fg2);font-weight:400}
   main{max-width:1100px;margin:0 auto;padding:16px;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
@@ -189,7 +194,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
 }
 </script>
 <header>
-  <svg width="28" height="28" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="none" stroke="currentColor" stroke-width="3"/><path d="M32 8 L38 32 L32 56 L26 32 Z" fill="currentColor" opacity=".85"/><circle cx="32" cy="32" r="3" fill="var(--bg)"/></svg>
+  <i class="logo" aria-hidden="true"><svg viewBox="0 0 58 48"><path d="M7 5v37h30V5"/><circle cx="22.5" cy="28" r="6.5"/><path d="M29 21.5v13M37 25l12-20M40.5 19.5 53 42"/></svg></i>
   <h1>Celestial Azimuth<small data-i18n="subtitle"></small></h1>
   <button id="langBtn" aria-label="Language"></button>
   <button id="nightBtn" class="icon" aria-pressed="false">
@@ -572,7 +577,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     const out = $('result');
     const p = readPos(), tm = readUtc();
     $('utcLine').textContent = tm.date ? `UTC: ${fmtHMS(tm.date)}` : '';
-    if (p.err || tm.err) { out.innerHTML = `<div class="warn bad">${p.err || tm.err}</div>`; $('pinName').innerHTML = `<span style="color:var(--err)">${p.err || tm.err}</span>`; ['pinZn', 'pinHc', 'pinErr'].forEach(i => $(i).textContent = '—'); return; }
+    if (p.err || tm.err) { out.innerHTML = `<div class="warn bad">${p.err || tm.err}</div>`; $('resTable').innerHTML = ''; $('pinName').innerHTML = `<span style="color:var(--err)">${p.err || tm.err}</span>`; ['pinZn', 'pinHc', 'pinErr'].forEach(i => $(i).textContent = '—'); return; }
     const id = $('body').value;
     const b = Astro.BODIES.find(x => x.id === id);
     const r = Astro.compute(id, tm.date, p.lat, p.lon);
