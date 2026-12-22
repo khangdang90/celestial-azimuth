@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -325,6 +325,7 @@
       comp_denied: 'Không được cấp quyền cảm biến chuyển động.',
       comp_nodata: 'Không nhận được dữ liệu la bàn (máy không có cảm biến từ?). Dùng nút N/E/S/W.',
       comp_heading: h => `Hướng máy: ${h}° (đã cộng hiệu chỉnh) — giơ máy về phía bầu trời.`,
+      comp_sphere: (h, a) => `Camera sau chỉ: ${h}° · ngẩng ${a}° — giơ máy lên trời, chĩa lưng máy vào sao.`,
       face_word: 'Đang nhìn',
       h_inst: 'Cài lên điện thoại',
       inst_body: '<ol>' +
@@ -386,6 +387,7 @@
       comp_denied: 'Motion sensor permission denied.',
       comp_nodata: 'No compass data received (no magnetometer?). Use N/E/S/W.',
       comp_heading: h => `Device heading: ${h}° (correction applied) — hold the phone up to the sky.`,
+      comp_sphere: (h, a) => `Back camera points: ${h}° · elev ${a}° — hold the phone up, back towards the star.`,
       face_word: 'Facing',
       h_inst: 'Install on your phone',
       inst_body: '<ol>' +
@@ -395,8 +397,8 @@
         '<li>Tap <b>"Get device GPS position"</b> and allow location access.</li></ol>'
     }
   };
-  let lang = 'vi';
-  try { lang = localStorage.getItem('lang') === 'en' ? 'en' : 'vi'; } catch (e) {}
+  let lang = 'en';
+  try { lang = localStorage.getItem('lang') === 'vi' ? 'vi' : 'en'; } catch (e) {} // mặc định tiếng Anh
   const t = k => I18N[lang][k];
 
   function applyLang() {
@@ -873,15 +875,38 @@
     const ang = (screen.orientation && screen.orientation.angle) || 0;
     return norm(360 - a + ang);
   }
+  /* Hướng camera sau (mặt lưng máy) trong hệ Đông–Bắc–Thiên đỉnh, theo W3C R = Rz(α)·Rx(β)·Ry(γ):
+     trục z của máy (vuông góc màn hình, hướng ra mặt người) = cột 3 của R; camera sau = −z. */
+  function backVector(a, b, g) {
+    const r = Math.PI / 180, ca = Math.cos(a * r), sa = Math.sin(a * r), sb = Math.sin(b * r), cb = Math.cos(b * r), sg = Math.sin(g * r), cg = Math.cos(g * r);
+    return { E: -ca * sg - sa * sb * cg, N: -sa * sg + ca * sb * cg, U: -cb * cg };
+  }
+  const angDiff = (x, y) => ((x - y + 540) % 360) - 180;
   function onOrient(e) {
+    if (e.alpha == null) return;
+    let a = e.alpha;
+    if (typeof e.webkitCompassHeading === 'number') {
+      // iOS: alpha là góc tương đối; webkitCompassHeading ≈ 360 − alpha_tuyệt_đối → tìm độ lệch rồi làm mượt
+      const d = norm(360 - e.webkitCompassHeading - e.alpha);
+      sky.iosD = sky.iosD == null ? d : norm(sky.iosD + angDiff(d, sky.iosD) * 0.05);
+      a = norm(e.alpha + sky.iosD);
+    } else if (!(e.absolute || sky.evt === 'deviceorientationabsolute')) return; // Android cần hướng tuyệt đối
+    const off = parseFloat($('compOffset').value) || 0; // la bàn từ → hướng thật (Var + Dev)
     let h = null;
-    if (typeof e.webkitCompassHeading === 'number') h = e.webkitCompassHeading; // iOS
-    else if (e.alpha != null && (e.absolute || sky.evt === 'deviceorientationabsolute')) h = headingFrom(e.alpha, e.beta || 0, e.gamma || 0);
-    if (h == null) return;
-    h = norm(h + (parseFloat($('compOffset').value) || 0)); // la bàn từ → hướng thật (Var + Dev)
-    if (sky.heading == null) sky.heading = h;
-    else { const d = ((h - sky.heading + 540) % 360) - 180; sky.heading = norm(sky.heading + d * 0.25); } // làm mượt
-    setSky('info', t('comp_heading')(Math.round(sky.heading)));
+    if (sky.mode === 'sphere') {
+      // Nhìn quanh: giơ máy lên trời, camera sau chỉ vào đâu thì nhìn đó (cả phương vị lẫn góc ngẩng)
+      const v = backVector(a, e.beta || 0, e.gamma || 0), hz = Math.hypot(v.E, v.N);
+      const alt = Math.atan2(v.U, hz) * 180 / Math.PI;
+      sky.alt0 = sky.altS == null ? alt : sky.alt0 + (alt - sky.alt0) * 0.25;
+      sky.altS = 1; sky.alt0 = Math.max(-20, Math.min(90, sky.alt0));
+      if (hz > 0.1) h = norm(Math.atan2(v.E, v.N) * 180 / Math.PI + off); // gần thiên đỉnh: giữ hướng cũ
+      else if (sky.heading == null) h = norm(360 - a + off);
+    } else {
+      h = norm(headingFrom(a, e.beta || 0, e.gamma || 0) + off); // bản đồ tròn: như cầm planisphere
+    }
+    if (h != null) sky.heading = sky.heading == null ? h : norm(sky.heading + angDiff(h, sky.heading) * 0.25); // làm mượt
+    if (sky.heading == null) return;
+    setSky('info', sky.mode === 'sphere' ? t('comp_sphere')(Math.round(sky.heading), Math.round(sky.alt0)) : t('comp_heading')(Math.round(sky.heading)));
     scheduleSky();
   }
   async function startCompass() {
@@ -898,7 +923,7 @@
   }
   function stopCompass() {
     if (sky.evt) window.removeEventListener(sky.evt, onOrient);
-    clearTimeout(sky.timer); sky.evt = null; sky.compass = false; sky.heading = null; setFacingButtons();
+    clearTimeout(sky.timer); sky.evt = null; sky.compass = false; sky.heading = null; sky.altS = null; setFacingButtons();
   }
 
   /* ---------- Khởi động ---------- */
