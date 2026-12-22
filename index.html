@@ -226,6 +226,10 @@
       <div class="seg">
         <button id="zoomOut" aria-label="Zoom out">−</button>
         <button id="zoomIn" aria-label="Zoom in">+</button>
+        <button id="flipBtn" class="icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.5 6.2L3 16M3 21v-5h5"/></svg>
+          <span data-i18n="flip_btn"></span>
+        </button>
         <button id="zenithBtn" class="icon">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg>
           <span data-i18n="zenith_btn"></span>
@@ -308,7 +312,7 @@
       h_sky: '5 · Sky view (Bầu trời sao)', facing: 'Hướng nhìn', compass_btn: 'La bàn máy',
       slider: 'Tua thời gian (±12 giờ)', slider_reset: 'Về giờ đã nhập', slider_apply: 'Dùng giờ này để tính',
       comp_offset: 'Hiệu chỉnh la bàn máy (°, E+)',
-      zenith_btn: 'Về thiên đỉnh',
+      zenith_btn: 'Về thiên đỉnh', flip_btn: 'Quay 180°',
       sky_hint: 'Cạnh <b>dưới</b> bản đồ = hướng anh đang nhìn (như cầm planisphere). Tâm = thiên đỉnh, vòng ngoài = chân trời, vòng nét đứt = 30° và 60°. ' +
         '<b>Vuốt ngang</b> để xoay bản đồ, <b>chụm 2 ngón</b> hoặc nút +/− để phóng to, khi đã phóng to thì kéo 1 ngón để dời; nút <b>Về thiên đỉnh</b> đưa bản đồ về như cũ. ' +
         '<b>Chạm vào sao / hành tinh</b> để chọn và tính Zn ngay. La bàn máy là la bàn từ: trên tàu thép sai số lớn — nhập hiệu chỉnh (Variation + Deviation, E dương) hoặc dùng nút N/E/S/W.',
@@ -367,7 +371,7 @@
       h_sky: '5 · Sky view', facing: 'Facing', compass_btn: 'Device compass',
       slider: 'Time travel (±12 h)', slider_reset: 'Back to entered time', slider_apply: 'Use this time',
       comp_offset: 'Device compass correction (°, E+)',
-      zenith_btn: 'Back to zenith',
+      zenith_btn: 'Back to zenith', flip_btn: 'Turn 180°',
       sky_hint: 'The <b>bottom</b> edge = the direction you are facing (like a planisphere). Centre = zenith, outer ring = horizon, dashed rings = 30° and 60°. ' +
         '<b>Swipe sideways</b> to rotate, <b>pinch</b> or +/− to zoom, drag with one finger when zoomed; <b>Back to zenith</b> resets the view. ' +
         '<b>Tap a star / planet</b> to select it and compute Zn. The device compass is magnetic: large errors on a steel ship — enter a correction (Variation + Deviation, E positive) or use the N/E/S/W buttons.',
@@ -741,7 +745,7 @@
   function zenithReset() { sky.zoom = 1; sky.panX = sky.panY = 0; $('sky').classList.remove('zoomed'); scheduleSky(); }
   function gestureStart() {
     const p = [...ptrs.values()], half = $('sky').clientWidth / 2;
-    if (p.length === 1) g0 = { n: 1, x: p[0].x, y: p[0].y, F: curF(), th: Math.atan2(p[0].x - half - sky.panX, p[0].y - half - sky.panY), px: sky.panX, py: sky.panY };
+    if (p.length === 1) g0 = { n: 1, x: p[0].x, y: p[0].y, F: curF(), px: sky.panX, py: sky.panY };
     else if (p.length >= 2) g0 = { n: 2, d: Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) || 1, z: sky.zoom };
   }
   $('sky').addEventListener('pointerdown', e => { ptrs.set(e.pointerId, skyPt(e)); sky.dragged = false; gestureStart(); });
@@ -754,10 +758,9 @@
       if (!sky.dragged && Math.hypot(dx, dy) < 6) return;
       sky.dragged = true;
       if (sky.zoom > 1) { sky.panX = g0.px + dx; sky.panY = g0.py + dy; }
-      else { // giữ phương vị dưới ngón tay không đổi: F1 = F0 + θ0 − θ1
+      else { // vuốt ngang: cả chiều rộng bản đồ = quay 180°; vuốt phải → bầu trời trôi sang phải (theo cạnh dưới)
         if (sky.compass) stopCompass();
-        const th = Math.atan2(p[0].x - half - sky.panX, p[0].y - half - sky.panY);
-        sky.facing = norm(g0.F + (g0.th - th) * 180 / Math.PI); setFacingButtons();
+        sky.facing = norm(g0.F - dx * 180 / (2 * half)); setFacingButtons();
       }
       scheduleSky();
     } else if (g0.n === 2 && p.length >= 2) {
@@ -833,6 +836,7 @@
   $('zoomIn').addEventListener('click', () => zoomBtn(1.5));
   $('zoomOut').addEventListener('click', () => zoomBtn(1 / 1.5));
   $('zenithBtn').addEventListener('click', zenithReset);
+  $('flipBtn').addEventListener('click', () => setFacing(norm(curF() + 180))); // nhìn ra phía sau lưng
   $('skyTime').addEventListener('input', skySlide);
   $('skyReset').addEventListener('click', skyReset);
   $('skyApply').addEventListener('click', skyApply);
