@@ -1,6 +1,6 @@
 // Service worker: cache-first toàn bộ app để chạy offline.
 // Khi sửa bất kỳ file nào, tăng VERSION để máy đã cài tải bản mới.
-const VERSION = 'azimuth-v16';
+const VERSION = 'azimuth-v17';
 const FILES = ['./', './index.html', './astro.js', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -13,10 +13,13 @@ self.addEventListener('activate', e => {
 // Network-first: có mạng → lấy bản mới và cập nhật cache; mất mạng → dùng cache.
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return; // bỏ qua Google (đăng nhập)
-  e.respondWith(
-    fetch(e.request).then(res => {
-      if (res.ok) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(e.request, copy)); }
-      return res;
-    }).catch(() => caches.match(e.request, { ignoreSearch: true }))
-  );
+  const net = fetch(e.request).then(res => {
+    if (res.ok) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(e.request, copy)); }
+    return res;
+  });
+  const cached = () => caches.match(e.request, { ignoreSearch: true });
+  // Mạng tàu (VSAT) chập chờn: chờ mạng tối đa 3 s, quá thì mở bản trong cache (bản mới vẫn tải ngầm cho lần sau)
+  const slow = new Promise(r => setTimeout(r, 3000)).then(cached).then(c => c || net);
+  e.respondWith(Promise.race([net, slow]).catch(() => cached()));
+  e.waitUntil(net.catch(() => {}));
 });
