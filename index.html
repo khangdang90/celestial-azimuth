@@ -41,6 +41,7 @@
   #pin .pb input:focus-visible{outline:none}
   #pin .pb:focus-within{outline:2px solid var(--ring)}
   #pin .pn b{color:var(--fg);font-weight:600}
+  #resultCard{scroll-margin-top:100px} /* bấm thanh ghim → thẻ Kết quả không nằm dưới thanh ghim */
   #pin .pk{background:var(--muted);border-radius:8px;padding:4px 6px;min-width:0}
   #pin .pk i{display:block;font-style:normal;font-size:11px;color:var(--fg2);line-height:1.3}
   #pin .pk span{display:block;font-family:var(--mono);font-size:18px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.25;white-space:nowrap}
@@ -1006,12 +1007,9 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
   $('gpsBtn').addEventListener('click', getGps);
   $('nightBtn').addEventListener('click', toggleNight);
   $('langBtn').addEventListener('click', toggleLang);
-  // Hiện thanh ghim khi thẻ Kết quả khuất; chạm vào thanh → cuộn về Kết quả
+  // Hiện thanh ghim khi tiêu đề đã cuộn đi, giữ nguyên suốt (không bật tắt theo thẻ Kết quả); chạm vào thanh → cuộn về Kết quả
   function updatePin() {
-    const r = $('result').getBoundingClientRect();
-    const headerGone = document.querySelector('header').getBoundingClientRect().bottom < 0;
-    const resultSeen = r.top < innerHeight - 80 && r.bottom > 120;
-    $('pin').hidden = !headerGone || resultSeen; // chỉ hiện khi tiêu đề đã cuộn đi và không thấy thẻ Kết quả
+    $('pin').hidden = document.querySelector('header').getBoundingClientRect().bottom >= 0;
   }
   addEventListener('scroll', updatePin, { passive: true });
   addEventListener('resize', updatePin);
