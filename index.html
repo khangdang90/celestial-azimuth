@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#020617">
+<meta name="description" content="Celestial azimuth, altitude & compass error — offline / Phương vị thiên thể và sai số la bàn">
+<title>Celestial Azimuth</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root{
+    --bg:#020617; --card:#0E1223; --muted:#1A1E2F; --border:#334155;
+    --fg:#F8FAFC; --fg2:#94A3B8; --accent:#22C55E; --accent-fg:#0F172A;
+    --warn:#F59E0B; --err:#EF4444; --east:#38BDF8; --west:#F472B6; --ring:#FFFFFF;
+    --mono: ui-monospace, "Cascadia Mono", "Consolas", "Roboto Mono", monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  /* Night mode: chỉ màu đỏ — giữ thị lực ban đêm trên buồng lái */
+  body.night{
+    --bg:#000; --card:#0a0000; --muted:#160000; --border:#4a0d0d;
+    --fg:#ff4d4d; --fg2:#b33a3a; --accent:#ff3030; --accent-fg:#000;
+    --warn:#ff6a3d; --err:#ff2020; --east:#ff4d4d; --west:#ff4d4d; --ring:#ff4d4d;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 var(--sans);
+       padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+  header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--border);
+         display:flex;align-items:center;gap:8px;padding:10px 16px}
+  header h1{font-size:18px;margin:0;flex:1;font-weight:600;letter-spacing:.2px;min-width:0}
+  header h1 small{display:block;font-size:12px;color:var(--fg2);font-weight:400}
+  main{max-width:1100px;margin:0 auto;padding:16px;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+  @media (min-width:900px){ main{grid-template-columns:minmax(0,1fr) minmax(0,1fr)} #resultCard{grid-row:span 4} }
+  section.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px}
+  .card h2{font-size:14px;text-transform:uppercase;letter-spacing:.8px;color:var(--fg2);margin:0 0 12px;font-weight:600}
+  label{display:block;font-size:13px;color:var(--fg2);margin-bottom:4px}
+  .row{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
+  .row + .row{margin-top:12px}
+  .field{display:flex;flex-direction:column;min-width:0}
+  input,select,button{font:inherit;color:var(--fg);background:var(--muted);border:1px solid var(--border);
+    border-radius:8px;min-height:44px;padding:8px 10px}
+  input{font-family:var(--mono);font-variant-numeric:tabular-nums}
+  input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+  .w-deg{width:80px}.w-min{width:96px}.w-hem{width:64px}.w-grow{flex:1;min-width:140px}
+  .w-grow select,.w-grow input{width:100%;max-width:100%}
+  button{cursor:pointer;transition:background .15s,border-color .15s}
+  button:hover{border-color:var(--fg2)}
+  button.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);font-weight:600}
+  button.icon{display:inline-flex;align-items:center;gap:6px}
+  button svg{width:18px;height:18px;flex:none}
+  #langBtn{font-weight:700;min-width:48px;font-family:var(--mono)}
+  .tabs{display:flex;gap:4px;background:var(--muted);border-radius:10px;padding:4px;margin-bottom:12px}
+  .tabs button{flex:1;border:none;background:transparent;min-height:40px}
+  .tabs button[aria-selected="true"]{background:var(--card);box-shadow:0 0 0 1px var(--border);font-weight:600}
+  .hint{font-size:12.5px;color:var(--fg2);margin-top:8px}
+  .status{font-size:13px;margin-top:8px;min-height:20px}
+  .status.ok{color:var(--accent)} .status.err{color:var(--err)} .status.info{color:var(--fg2)}
+  .utcline{font-family:var(--mono);font-size:14px;margin-top:10px;color:var(--fg)}
+  /* Kết quả */
+  .big{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+  .kpi{background:var(--muted);border-radius:10px;padding:12px}
+  .kpi .k{font-size:12px;color:var(--fg2)}
+  .kpi .v{font-family:var(--mono);font-size:28px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.2}
+  .kpi .s{font-family:var(--mono);font-size:13px;color:var(--fg2)}
+  .kpi.err-box{grid-column:span 2}
+  .kpi.err-box .v.e{color:var(--east)} .kpi.err-box .v.w{color:var(--west)}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  td{padding:7px 4px;border-bottom:1px solid var(--border)}
+  td:first-child{color:var(--fg2)}
+  td:last-child{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
+  .warn{border-left:3px solid var(--warn);background:var(--muted);padding:8px 10px;border-radius:6px;font-size:13.5px;margin-top:10px}
+  .warn.bad{border-color:var(--err)}
+  .note{font-size:12px;color:var(--fg2);margin-top:14px;line-height:1.5}
+  @media (max-width:420px){ #nightBtn span{display:none} }
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <svg width="28" height="28" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="none" stroke="currentColor" stroke-width="3"/><path d="M32 8 L38 32 L32 56 L26 32 Z" fill="currentColor" opacity=".85"/><circle cx="32" cy="32" r="3" fill="var(--bg)"/></svg>
+  <h1>Celestial Azimuth<small data-i18n="subtitle"></small></h1>
+  <button id="langBtn" aria-label="Language"></button>
+  <button id="nightBtn" class="icon" aria-pressed="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+    <span>Night</span>
+  </button>
+</header>
+
+<main>
+  <!-- VỊ TRÍ / POSITION -->
+  <section class="card" aria-labelledby="h-pos">
+    <h2 id="h-pos" data-i18n="h_pos"></h2>
+    <div class="row">
+      <div class="field"><label for="latD">Latitude °</label><input id="latD" class="w-deg" type="number" inputmode="numeric" min="0" max="90" value="10"></div>
+      <div class="field"><label for="latM" data-i18n="min"></label><input id="latM" class="w-min" type="number" inputmode="decimal" min="0" max="59.99" step="0.1" value="45.0"></div>
+      <div class="field"><label for="latH">N/S</label><select id="latH" class="w-hem"><option>N</option><option>S</option></select></div>
+    </div>
+    <div class="row">
+      <div class="field"><label for="lonD">Longitude °</label><input id="lonD" class="w-deg" type="number" inputmode="numeric" min="0" max="180" value="106"></div>
+      <div class="field"><label for="lonM" data-i18n="min"></label><input id="lonM" class="w-min" type="number" inputmode="decimal" min="0" max="59.99" step="0.1" value="42.0"></div>
+      <div class="field"><label for="lonH">E/W</label><select id="lonH" class="w-hem"><option>E</option><option>W</option></select></div>
+    </div>
+    <div class="row">
+      <button id="gpsBtn" class="icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7"/></svg>
+        <span data-i18n="gps"></span>
+      </button>
+    </div>
+    <div id="gpsStatus" class="status info" role="status" aria-live="polite"></div>
+  </section>
+
+  <!-- THỜI GIAN / TIME -->
+  <section class="card" aria-labelledby="h-time">
+    <h2 id="h-time" data-i18n="h_time"></h2>
+    <div class="tabs" role="tablist">
+      <button role="tab" id="tabUtc" aria-selected="true" aria-controls="paneUtc">UTC</button>
+      <button role="tab" id="tabZt" aria-selected="false" aria-controls="paneZt">Ship's time + ZD</button>
+    </div>
+    <div id="paneUtc" role="tabpanel" aria-labelledby="tabUtc">
+      <div class="row">
+        <div class="field"><label for="utcDate" data-i18n="utc_date"></label><input id="utcDate" type="date"></div>
+        <div class="field"><label for="utcTime" data-i18n="utc_time"></label><input id="utcTime" class="w-min" type="text" inputmode="numeric" placeholder="hh:mm:ss" autocomplete="off" style="width:120px"></div>
+      </div>
+    </div>
+    <div id="paneZt" role="tabpanel" aria-labelledby="tabZt" hidden>
+      <div class="row">
+        <div class="field"><label for="ztDate" data-i18n="zt_date"></label><input id="ztDate" type="date"></div>
+        <div class="field"><label for="ztTime">Zone Time</label><input id="ztTime" class="w-min" type="text" inputmode="numeric" placeholder="hh:mm:ss" autocomplete="off" style="width:120px"></div>
+        <div class="field"><label for="zd" data-i18n="zd"></label><input id="zd" class="w-deg" type="number" inputmode="decimal" min="-14" max="12" step="0.5" value="-7"></div>
+      </div>
+      <div class="hint" data-i18n="zd_hint"></div>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button id="nowBtn" class="icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        <span data-i18n="now"></span>
+      </button>
+    </div>
+    <div id="utcLine" class="utcline" aria-live="polite"></div>
+  </section>
+
+  <!-- THIÊN THỂ / BODY -->
+  <section class="card" aria-labelledby="h-body">
+    <h2 id="h-body" data-i18n="h_body"></h2>
+    <div class="row">
+      <div class="field w-grow"><label for="starFilter" data-i18n="star_filter"></label><input id="starFilter" type="search" data-i18n-ph="star_ph" autocomplete="off" style="font-family:var(--sans)"></div>
+    </div>
+    <div class="row">
+      <div class="field w-grow"><label for="body" data-i18n="choose_body"></label><select id="body"></select></div>
+    </div>
+  </section>
+
+  <!-- PHƯƠNG VỊ ĐO / BEARING -->
+  <section class="card" aria-labelledby="h-brg">
+    <h2 id="h-brg" data-i18n="h_brg"></h2>
+    <div class="row">
+      <div class="field"><label for="brg">Gyro / Compass bearing °</label><input id="brg" class="w-min" type="number" inputmode="decimal" min="0" max="360" step="0.1" data-i18n-ph="brg_ph"></div>
+    </div>
+    <div class="hint" data-i18n="brg_hint"></div>
+  </section>
+
+  <!-- KẾT QUẢ / RESULT -->
+  <section class="card" id="resultCard" aria-labelledby="h-res">
+    <h2 id="h-res" data-i18n="h_res"></h2>
+    <div id="result" aria-live="polite"></div>
+    <p class="note" data-i18n="note"></p>
+  </section>
+</main>
+
+<script src="astro.js"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const pad = (n, w = 2) => String(n).padStart(w, '0');
+
+  /* ---------- Từ điển VI / EN ---------- */
+  const I18N = {
+    vi: {
+      subtitle: 'Phương vị thiên thể &amp; Sai số la bàn — offline',
+      h_pos: '1 · Position (Vị trí tàu)', min: '′ (phút)', gps: 'Lấy vị trí GPS máy',
+      h_time: '2 · Time (Thời gian quan sát)', utc_date: 'Ngày UTC', utc_time: 'Giờ UTC (24h)',
+      zt_date: 'Ngày (giờ tàu)', zd: 'ZD (giờ)',
+      zd_hint: 'Quy ước hàng hải: <b>UTC = ZT + ZD</b>. Tàu ở múi 105°E (Việt Nam) có ZD = −7; múi 75°W có ZD = +5.',
+      now: 'Bây giờ',
+      h_body: '3 · Celestial body (Thiên thể)', star_filter: 'Tìm sao (tên / số / Bayer)', star_ph: 'vd: Sirius, 18, α CMa',
+      choose_body: 'Chọn thiên thể',
+      h_brg: '4 · Observed bearing (Phương vị đo — tuỳ chọn)', brg_ph: 'vd 124.5',
+      brg_hint: 'Nhập phương vị đọc trên la bàn (azimuth circle / pelorus) tại đúng thời điểm ở mục 2.',
+      h_res: 'Kết quả',
+      note: 'Zn = True Azimuth (phương vị thật), Hc = Computed altitude (độ cao tính toán, tâm thiên thể, chưa hiệu chỉnh khúc xạ). ' +
+        'Error = Zn − Bearing; dương = <b>E</b> (la bàn chỉ thấp), âm = <b>W</b> (la bàn chỉ cao). ' +
+        'Độ chính xác so với JPL Horizons ≈ 0.01° (thử 2026–2028). ΔT giả định 69 s. ' +
+        'Đây là công cụ hỗ trợ — vẫn đối chiếu Nautical Almanac theo SMS của tàu.',
+      g_sun: 'Mặt Trời', g_moon: 'Mặt Trăng', g_planet: 'Hành tinh (Planets)', g_star: 'Sao định vị (Navigational stars)',
+      e_pos: 'Nhập đủ vĩ độ / kinh độ.', e_min: 'Phút phải trong khoảng 0 – 59.9.', e_range: 'Vĩ độ ≤ 90°, kinh độ ≤ 180°.',
+      e_dt: 'Nhập ngày và giờ.', e_time: 'Giờ không hợp lệ — nhập dạng 24h hh:mm:ss (vd 19:05:30 hoặc 190530).',
+      e_zd: 'ZD không hợp lệ (−14 … +12).',
+      err_title: 'Compass Error (Sai số la bàn) = Zn − Bearing', brg_range: 'Bearing phải trong 0 – 359.9°',
+      low: 'la bàn chỉ thấp', high: 'la bàn chỉ cao', negl: 'không đáng kể',
+      t_gha: 'GHA (Greenwich Hour Angle)', t_dec: 'Dec (Xích vĩ)', t_lha: 'LHA (Local Hour Angle)',
+      t_sha: 'SHA (Sidereal Hour Angle)', t_aries: 'GHA Aries ♈', t_hp: 'HP (Horizontal Parallax)',
+      t_hcgeo: 'Hc địa tâm (chưa parallax)', t_sd: 'SD (Bán kính biểu kiến)', t_pos: 'Vị trí', t_utc: 'UTC',
+      w_below: hc => `Thiên thể đang <b>dưới chân trời</b> (Hc ${hc}) — không quan sát được.`,
+      w_high: 'Hc > 30°: phương vị đo kém chính xác (khó ngắm, ảnh hưởng nghiêng tàu). Nên chọn thiên thể thấp hơn.',
+      w_big: 'Sai số > 5° — kiểm tra lại: đúng thiên thể? đúng giờ UTC/ZD? đúng vị trí?',
+      w_moon: 'Hc của Mặt Trăng đã hiệu chỉnh parallax (tâm Trăng, tại mặt đất).',
+      gps_nosupport: 'Trình duyệt không hỗ trợ định vị. Hãy nhập tay.',
+      gps_insecure: 'Trình duyệt chặn GPS khi mở file trực tiếp (file://). Dùng bản PWA đã cài (https) hoặc nhập tay.',
+      gps_wait: 'Đang lấy vị trí GPS… (offline có thể mất 30 giây – vài phút; đứng gần cửa sổ / cánh gà)',
+      gps_ok: (acc, t) => `Đã lấy: ±${acc} m lúc ${t} UTC. Có thể sửa tay.`,
+      gps_low: (acc, t) => `Đã lấy: ±${acc} m lúc ${t} UTC — độ chính xác thấp (có thể là định vị Wi-Fi/cũ), kiểm tra lại với GPS tàu.`,
+      gps_e1: 'Bị từ chối quyền vị trí. Cho phép trong cài đặt trình duyệt.',
+      gps_e2: 'Không xác định được vị trí (máy không có GPS hoặc không thu được tín hiệu).',
+      gps_e3: 'Hết thời gian chờ (60 s). Thử lại ở nơi thoáng hơn.', gps_manual: ' Hãy nhập tay.',
+      night_title: 'Night mode (đỏ)', lang_next: 'EN', lang_title: 'Switch to English'
+    },
+    en: {
+      subtitle: 'Celestial azimuth &amp; compass error — offline',
+      h_pos: '1 · Position', min: '′ (minutes)', gps: 'Get device GPS position',
+      h_time: '2 · Time of observation', utc_date: 'UTC date', utc_time: 'UTC time (24h)',
+      zt_date: "Date (ship's time)", zd: 'ZD (hours)',
+      zd_hint: 'Nautical convention: <b>UTC = ZT + ZD</b>. Zone 105°E has ZD = −7; zone 75°W has ZD = +5.',
+      now: 'Now',
+      h_body: '3 · Celestial body', star_filter: 'Find star (name / number / Bayer)', star_ph: 'e.g. Sirius, 18, α CMa',
+      choose_body: 'Select body',
+      h_brg: '4 · Observed bearing (optional)', brg_ph: 'e.g. 124.5',
+      brg_hint: 'Bearing read on the compass (azimuth circle / pelorus) at the exact time in section 2.',
+      h_res: 'Result',
+      note: 'Zn = True Azimuth, Hc = Computed altitude (centre of body, no refraction). ' +
+        'Error = Zn − Bearing; positive = <b>E</b> (compass reads low), negative = <b>W</b> (compass reads high). ' +
+        'Accuracy vs JPL Horizons ≈ 0.01° (tested 2026–2028). ΔT assumed 69 s. ' +
+        "Aid only — always cross-check with the Nautical Almanac per the ship's SMS.",
+      g_sun: 'Sun', g_moon: 'Moon', g_planet: 'Planets', g_star: 'Navigational stars',
+      e_pos: 'Enter latitude / longitude.', e_min: 'Minutes must be 0 – 59.9.', e_range: 'Latitude ≤ 90°, longitude ≤ 180°.',
+      e_dt: 'Enter date and time.', e_time: 'Invalid time — use 24h hh:mm:ss (e.g. 19:05:30 or 190530).',
+      e_zd: 'Invalid ZD (−14 … +12).',
+      err_title: 'Compass Error = Zn − Bearing', brg_range: 'Bearing must be 0 – 359.9°',
+      low: 'compass reads low', high: 'compass reads high', negl: 'negligible',
+      t_gha: 'GHA (Greenwich Hour Angle)', t_dec: 'Dec (Declination)', t_lha: 'LHA (Local Hour Angle)',
+      t_sha: 'SHA (Sidereal Hour Angle)', t_aries: 'GHA Aries ♈', t_hp: 'HP (Horizontal Parallax)',
+      t_hcgeo: 'Geocentric Hc (no parallax)', t_sd: 'SD (Semi-diameter)', t_pos: 'Position', t_utc: 'UTC',
+      w_below: hc => `Body is <b>below the horizon</b> (Hc ${hc}) — not observable.`,
+      w_high: 'Hc > 30°: observed bearing is less accurate (hard to sight, affected by ship tilt). Prefer a lower body.',
+      w_big: 'Error > 5° — check: correct body? correct UTC/ZD? correct position?',
+      w_moon: "Moon's Hc is corrected for parallax (centre of Moon, observer on Earth's surface).",
+      gps_nosupport: 'Browser does not support geolocation. Enter manually.',
+      gps_insecure: 'Browser blocks GPS when opened as a local file (file://). Use the installed PWA (https) or enter manually.',
+      gps_wait: 'Getting GPS position… (offline may take 30 s – a few minutes; stand near a window / bridge wing)',
+      gps_ok: (acc, t) => `Fix: ±${acc} m at ${t} UTC. You can edit manually.`,
+      gps_low: (acc, t) => `Fix: ±${acc} m at ${t} UTC — low accuracy (possibly Wi-Fi/old fix), check against ship's GPS.`,
+      gps_e1: 'Location permission denied. Allow it in browser settings.',
+      gps_e2: 'Position unavailable (no GPS or no signal).',
+      gps_e3: 'Timed out (60 s). Try again in an open place.', gps_manual: ' Enter manually.',
+      night_title: 'Night mode (red)', lang_next: 'VI', lang_title: 'Chuyển sang tiếng Việt'
+    }
+  };
+  let lang = 'vi';
+  try { lang = localStorage.getItem('lang') === 'en' ? 'en' : 'vi'; } catch (e) {}
+  const t = k => I18N[lang][k];
+
+  function applyLang() {
+    document.documentElement.lang = lang;
+    document.querySelectorAll('[data-i18n]').forEach(el => { el.innerHTML = t(el.dataset.i18n); });
+    document.querySelectorAll('[data-i18n-ph]').forEach(el => { el.placeholder = t(el.dataset.i18nPh); });
+    $('langBtn').textContent = t('lang_next'); $('langBtn').title = t('lang_title');
+    $('nightBtn').title = t('night_title');
+    fillBodies($('starFilter').value);
+    render();
+  }
+
+  /* ---------- Định dạng ---------- */
+  function dm(x, digits = 1) { // 248.7812 → "248°46.9′"
+    const s = x < 0 ? '-' : ''; x = Math.abs(x);
+    let d = Math.floor(x), m = +((x - d) * 60).toFixed(digits);
+    if (m >= 60) { d += 1; m = 0; }
+    return `${s}${d}°${m.toFixed(digits).padStart(digits + 3, '0')}′`;
+  }
+  const decNS = x => `${x >= 0 ? 'N' : 'S'} ${dm(Math.abs(x))}`;
+  const fmtHMS = d => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`;
+
+  /* ---------- Danh sách thiên thể ---------- */
+  const GROUPS = ['sun', 'moon', 'planet', 'star'];
+  function label(b) {
+    if (b.group === 'star') return `${b.no ? b.no + '. ' : '★ '}${b.name} (${b.vn}) · mag ${b.mag}`;
+    return lang === 'vi' ? `${b.name} — ${b.vn}` : b.name;
+  }
+  function fillBodies(filter) {
+    const sel = $('body'), cur = sel.value, f = (filter || '').trim().toLowerCase();
+    sel.innerHTML = '';
+    for (const g of GROUPS) {
+      const items = Astro.BODIES.filter(b => b.group === g && (!f || g !== 'star' ||
+        label(b).toLowerCase().includes(f) || String(b.no) === f));
+      if (!items.length) continue;
+      const og = document.createElement('optgroup'); og.label = t('g_' + g);
+      for (const b of items) { const o = document.createElement('option'); o.value = b.id; o.textContent = label(b); og.appendChild(o); }
+      sel.appendChild(og);
+    }
+    if (f) { const firstStar = Astro.BODIES.find(b => b.group === 'star' && sel.querySelector(`option[value="${b.id}"]`)); if (firstStar) sel.value = firstStar.id; }
+    else if (cur && sel.querySelector(`option[value="${cur}"]`)) sel.value = cur;
+  }
+
+  /* ---------- Đọc dữ liệu nhập ---------- */
+  function readPos() {
+    const latD = parseFloat($('latD').value), latM = parseFloat($('latM').value || 0);
+    const lonD = parseFloat($('lonD').value), lonM = parseFloat($('lonM').value || 0);
+    if ([latD, latM, lonD, lonM].some(Number.isNaN)) return { err: t('e_pos') };
+    if (latM < 0 || latM >= 60 || lonM < 0 || lonM >= 60) return { err: t('e_min') };
+    let lat = latD + latM / 60, lon = lonD + lonM / 60;
+    if (lat > 90 || lon > 180 || latD < 0 || lonD < 0) return { err: t('e_range') };
+    if ($('latH').value === 'S') lat = -lat;
+    if ($('lonH').value === 'W') lon = -lon;
+    return { lat, lon };
+  }
+  let mode = 'utc';
+  function readUtc() {
+    const date = mode === 'utc' ? $('utcDate').value : $('ztDate').value;
+    const time = (mode === 'utc' ? $('utcTime').value : $('ztTime').value).trim();
+    if (!date || !time) return { err: t('e_dt') };
+    const [y, mo, d] = date.split('-').map(Number);
+    // Giờ 24h: chấp nhận "hh:mm:ss", "hh:mm", "hhmmss", "hhmm"
+    const digits = time.replace(/[^\d]/g, '');
+    const parts = time.includes(':') ? time.split(':').map(Number)
+      : [digits.slice(0, 2), digits.slice(2, 4), digits.slice(4, 6)].map(x => +x || 0);
+    const [h, mi, s = 0] = parts;
+    if ([h, mi, s].some(Number.isNaN) || h > 23 || mi > 59 || s > 59 || (!time.includes(':') && digits.length < 4))
+      return { err: t('e_time') };
+    let ms = Date.UTC(y, mo - 1, d, h, mi, s || 0);
+    if (mode === 'zt') {
+      const zd = parseFloat($('zd').value);
+      if (Number.isNaN(zd) || zd < -14 || zd > 12) return { err: t('e_zd') };
+      ms += zd * 3600000; // UTC = ZT + ZD
+    }
+    return { date: new Date(ms) };
+  }
+
+  /* ---------- Tính & hiển thị ---------- */
+  function render() {
+    const out = $('result');
+    const p = readPos(), tm = readUtc();
+    $('utcLine').textContent = tm.date ? `UTC: ${fmtHMS(tm.date)}` : '';
+    if (p.err || tm.err) { out.innerHTML = `<div class="warn bad">${p.err || tm.err}</div>`; return; }
+    const id = $('body').value;
+    const b = Astro.BODIES.find(x => x.id === id);
+    const r = Astro.compute(id, tm.date, p.lat, p.lon);
+    const brgStr = $('brg').value.trim();
+    const brg = brgStr === '' ? NaN : parseFloat(brgStr);
+    const brgOk = !Number.isNaN(brg) && brg >= 0 && brg < 360;
+
+    let errHtml = '';
+    if (!Number.isNaN(brg)) {
+      if (!brgOk) errHtml = `<div class="kpi err-box"><div class="k">${t('err_title')}</div><div class="v">—</div><div class="s">${t('brg_range')}</div></div>`;
+      else {
+        const e = Astro.compassError(r.zn, brg);
+        const side = Math.abs(e) < 0.05 ? '' : (e > 0 ? 'E' : 'W');
+        errHtml = `<div class="kpi err-box"><div class="k">${t('err_title')}</div>
+          <div class="v ${side.toLowerCase()}">${Math.abs(e).toFixed(1)}° ${side}</div>
+          <div class="s">${r.zn.toFixed(1)}° − ${brg.toFixed(1)}° = ${e >= 0 ? '+' : ''}${e.toFixed(2)}° · ${side === 'E' ? t('low') : side === 'W' ? t('high') : t('negl')}</div></div>`;
+      }
+    }
+
+    const rows = [[t('t_gha'), dm(r.gha)], [t('t_dec'), decNS(r.dec)], [t('t_lha'), dm(r.lha)]];
+    if (b.group === 'star') { rows.unshift([t('t_sha'), dm(r.sha)]); rows.unshift([t('t_aries'), dm(r.ghaAries)]); }
+    if (id === 'moon') { rows.push([t('t_hp'), dm(r.hp)]); rows.push([t('t_hcgeo'), dm(r.hcGeo)]); }
+    if (r.sd) rows.push([t('t_sd'), `${(r.sd * 60).toFixed(1)}′`]);
+    rows.push([t('t_pos'), `${decNS(p.lat)}  ${p.lon >= 0 ? 'E' : 'W'} ${dm(Math.abs(p.lon))}`]);
+    rows.push([t('t_utc'), fmtHMS(tm.date)]);
+
+    const warns = [];
+    if (r.hc < 0) warns.push(['bad', t('w_below')(dm(r.hc))]);
+    else if (r.hc > 30) warns.push(['', t('w_high')]);
+    if (brgOk && Math.abs(Astro.compassError(r.zn, brg)) > 5) warns.push(['bad', t('w_big')]);
+    if (id === 'moon' && r.hc >= 0) warns.push(['', t('w_moon')]);
+
+    out.innerHTML = `
+      <div class="big">
+        <div class="kpi"><div class="k">Zn — True Azimuth</div><div class="v">${r.zn.toFixed(1)}°</div><div class="s">${dm(r.zn)}</div></div>
+        <div class="kpi"><div class="k">Hc — Altitude</div><div class="v">${r.hc.toFixed(1)}°</div><div class="s">${dm(r.hc)}</div></div>
+        ${errHtml}
+      </div>
+      <div style="font-weight:600;margin:4px 0 6px">${b.name} <span style="color:var(--fg2);font-weight:400">${b.group === 'star' || lang === 'vi' ? b.vn : ''}</span></div>
+      <table>${rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</table>
+      ${warns.map(([c, w]) => `<div class="warn ${c}">${w}</div>`).join('')}`;
+  }
+
+  /* ---------- Thời gian: Bây giờ / tab ---------- */
+  function fillDateTime(d) {
+    const zd = parseFloat($('zd').value) || 0, zt = new Date(d.getTime() - zd * 3600000); // ZT = UTC − ZD
+    $('utcDate').value = `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
+    $('utcTime').value = `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`;
+    $('ztDate').value = `${zt.getUTCFullYear()}-${pad(zt.getUTCMonth() + 1)}-${pad(zt.getUTCDate())}`;
+    $('ztTime').value = `${pad(zt.getUTCHours())}:${pad(zt.getUTCMinutes())}:${pad(zt.getUTCSeconds())}`;
+  }
+  function setNow() { const now = new Date(); now.setUTCMilliseconds(0); fillDateTime(now); render(); }
+  function setMode(m) {
+    const cur = readUtc(); // giữ nguyên thời điểm khi chuyển tab
+    mode = m;
+    $('tabUtc').setAttribute('aria-selected', m === 'utc'); $('tabZt').setAttribute('aria-selected', m === 'zt');
+    $('paneUtc').hidden = m !== 'utc'; $('paneZt').hidden = m !== 'zt';
+    if (cur.date) fillDateTime(cur.date);
+    render();
+  }
+
+  /* ---------- GPS ---------- */
+  function setGpsStatus(cls, msg) { const s = $('gpsStatus'); s.className = 'status ' + cls; s.textContent = msg; }
+  function getGps() {
+    if (!('geolocation' in navigator)) return setGpsStatus('err', t('gps_nosupport'));
+    if (!window.isSecureContext) return setGpsStatus('err', t('gps_insecure'));
+    setGpsStatus('info', t('gps_wait'));
+    $('gpsBtn').disabled = true;
+    navigator.geolocation.getCurrentPosition(pos => {
+      $('gpsBtn').disabled = false;
+      const { latitude, longitude, accuracy } = pos.coords;
+      const put = (v, d, m, h, ps, ng) => {
+        const a = Math.abs(v); let D = Math.floor(a), M = +((a - D) * 60).toFixed(1);
+        if (M >= 60) { D++; M = 0; }
+        $(d).value = D; $(m).value = M.toFixed(1); $(h).value = v >= 0 ? ps : ng;
+      };
+      put(latitude, 'latD', 'latM', 'latH', 'N', 'S');
+      put(longitude, 'lonD', 'lonM', 'lonH', 'E', 'W');
+      const tt = new Date(pos.timestamp), ts = `${pad(tt.getUTCHours())}:${pad(tt.getUTCMinutes())}:${pad(tt.getUTCSeconds())}`;
+      const acc = Math.round(accuracy);
+      setGpsStatus(accuracy > 1000 ? 'err' : 'ok', (accuracy > 1000 ? t('gps_low') : t('gps_ok'))(acc, ts));
+      render();
+    }, e => {
+      $('gpsBtn').disabled = false;
+      setGpsStatus('err', (t('gps_e' + e.code) || e.message) + (e.code ? t('gps_manual') : ''));
+    }, { enableHighAccuracy: true, timeout: 60000, maximumAge: 0 });
+  }
+
+  /* ---------- Night mode / Language ---------- */
+  function toggleNight() {
+    const on = document.body.classList.toggle('night');
+    $('nightBtn').setAttribute('aria-pressed', on);
+    document.querySelector('meta[name=theme-color]').content = on ? '#000000' : '#020617';
+  }
+  function toggleLang() {
+    lang = lang === 'vi' ? 'en' : 'vi';
+    try { localStorage.setItem('lang', lang); } catch (e) {}
+    setGpsStatus('info', '');
+    applyLang();
+  }
+
+  /* ---------- Khởi động ---------- */
+  fillBodies('');
+  $('body').value = 'sun';
+  ['latD', 'latM', 'latH', 'lonD', 'lonM', 'lonH', 'utcDate', 'utcTime', 'ztDate', 'ztTime', 'zd', 'body', 'brg']
+    .forEach(id => { $(id).addEventListener('input', render); $(id).addEventListener('change', render); });
+  $('starFilter').addEventListener('input', e => { fillBodies(e.target.value); render(); });
+  $('tabUtc').addEventListener('click', () => setMode('utc'));
+  $('tabZt').addEventListener('click', () => setMode('zt'));
+  $('nowBtn').addEventListener('click', setNow);
+  $('gpsBtn').addEventListener('click', getGps);
+  $('nightBtn').addEventListener('click', toggleNight);
+  $('langBtn').addEventListener('click', toggleLang);
+  setNow();
+  applyLang();
+
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+})();
+</script>
+</body>
+</html>
