@@ -1,6 +1,6 @@
 // Service worker: cache-first toàn bộ app để chạy offline.
 // Khi sửa bất kỳ file nào, tăng VERSION để máy đã cài tải bản mới.
-const VERSION = 'azimuth-v6';
+const VERSION = 'azimuth-v7';
 const FILES = ['./', './index.html', './astro.js', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
