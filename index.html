@@ -378,7 +378,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
         'Error = Zn − Bearing; dương = <b>E</b> (la bàn chỉ thấp), âm = <b>W</b> (la bàn chỉ cao). ' +
         'Độ chính xác so với JPL Horizons ≈ 0.01° (thử 2026–2028). ΔT giả định 69 s. ' +
         'Đây là công cụ hỗ trợ — vẫn đối chiếu Nautical Almanac theo SMS của tàu.',
-      g_sun: 'Mặt Trời', g_moon: 'Mặt Trăng', g_planet: 'Hành tinh (Planets)', g_star: 'Sao định vị (Navigational stars)',
+      g_recent: 'Sao đã chọn gần đây', g_sun: 'Mặt Trời', g_moon: 'Mặt Trăng', g_planet: 'Hành tinh (Planets)', g_star: 'Sao định vị (Navigational stars)',
       e_pos: 'Nhập đủ vĩ độ / kinh độ.', e_min: 'Phút phải trong khoảng 0 – 59.9.', e_range: 'Vĩ độ ≤ 90°, kinh độ ≤ 180°.',
       e_dt: 'Nhập ngày và giờ.', e_time: 'Giờ không hợp lệ — nhập dạng 24h hh:mm:ss (vd 19:05:30 hoặc 190530).',
       e_zd: 'ZD không hợp lệ (−14 … +12).',
@@ -441,7 +441,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
         'Error = Zn − Bearing; positive = <b>E</b> (compass reads low), negative = <b>W</b> (compass reads high). ' +
         'Accuracy vs JPL Horizons ≈ 0.01° (tested 2026–2028). ΔT assumed 69 s. ' +
         "Aid only — always cross-check with the Nautical Almanac per the ship's SMS.",
-      g_sun: 'Sun', g_moon: 'Moon', g_planet: 'Planets', g_star: 'Navigational stars',
+      g_recent: 'Recently selected', g_sun: 'Sun', g_moon: 'Moon', g_planet: 'Planets', g_star: 'Navigational stars',
       e_pos: 'Enter latitude / longitude.', e_min: 'Minutes must be 0 – 59.9.', e_range: 'Latitude ≤ 90°, longitude ≤ 180°.',
       e_dt: 'Enter date and time.', e_time: 'Invalid time — use 24h hh:mm:ss (e.g. 19:05:30 or 190530).',
       e_zd: 'Invalid ZD (−14 … +12).',
@@ -520,9 +520,25 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     return lang === 'vi' ? `${b.name} — ${b.vn}` : b.name;
   }
   // typing = true khi người dùng đang gõ ô tìm sao → chọn sao khớp đầu tiên; ngược lại giữ thiên thể đang chọn
+  // Lịch sử sao đã chọn (mới nhất trước, tối đa 5) → hiện nhóm "Gần đây" trên đầu danh sách
+  const RECENT_MAX = 5;
+  function getRecent() { try { return JSON.parse(localStorage.getItem('recentStars') || '[]'); } catch (e) { return []; } }
+  function addRecent(id) {
+    const b = Astro.BODIES.find(x => x.id === id);
+    if (!b || b.group !== 'star') return;
+    const list = [id, ...getRecent().filter(x => x !== id)].slice(0, RECENT_MAX);
+    try { localStorage.setItem('recentStars', JSON.stringify(list)); } catch (e) {}
+    fillBodies($('starFilter').value);
+  }
   function fillBodies(filter, typing) {
     const sel = $('body'), cur = sel.value, f = (filter || '').trim().toLowerCase();
     sel.innerHTML = '';
+    const recent = f ? [] : getRecent().map(id => Astro.BODIES.find(b => b.id === id)).filter(Boolean);
+    if (recent.length) {
+      const og = document.createElement('optgroup'); og.label = t('g_recent');
+      for (const b of recent) { const o = document.createElement('option'); o.value = b.id; o.textContent = label(b); og.appendChild(o); }
+      sel.appendChild(og);
+    }
     for (const g of GROUPS) {
       const items = Astro.BODIES.filter(b => b.group === g && (!f || g !== 'star' ||
         label(b).toLowerCase().includes(f) || String(b.no) === f));
@@ -883,6 +899,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     if (!best) return;
     if (!$('body').querySelector(`option[value="${best.id}"]`)) { $('starFilter').value = ''; fillBodies(''); }
     $('body').value = best.id;
+    addRecent(best.id);
     render();
   }
 
@@ -1029,6 +1046,9 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
   ['latD', 'latM', 'latH', 'lonD', 'lonM', 'lonH', 'utcDate', 'utcTime', 'ztDate', 'ztTime', 'zd', 'body', 'brg']
     .forEach(id => { $(id).addEventListener('input', render); $(id).addEventListener('change', render); });
   $('starFilter').addEventListener('input', e => { fillBodies(e.target.value, true); render(); });
+  // ghi lịch sử khi người dùng chọn hẳn: chọn trong danh sách, hoặc gõ tìm xong rời ô tìm
+  $('body').addEventListener('change', e => addRecent(e.target.value));
+  $('starFilter').addEventListener('change', () => addRecent($('body').value));
   $('tabUtc').addEventListener('click', () => setMode('utc'));
   $('tabZt').addEventListener('click', () => setMode('zt'));
   $('nowBtn').addEventListener('click', setNow);
