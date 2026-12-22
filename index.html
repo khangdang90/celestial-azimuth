@@ -73,6 +73,19 @@
   .warn{border-left:3px solid var(--warn);background:var(--muted);padding:8px 10px;border-radius:6px;font-size:13.5px;margin-top:10px}
   .warn.bad{border-color:var(--err)}
   .note{font-size:12px;color:var(--fg2);margin-top:14px;line-height:1.5}
+  /* Sky view */
+  #skyCard,#installCard{grid-column:1/-1}
+  .install ol{margin:0;padding-left:22px;line-height:1.7}
+  .install li{margin-bottom:6px}
+  .install a{color:var(--accent);word-break:break-all}
+  .sky-wrap{display:flex;flex-direction:column;align-items:center;gap:12px}
+  #sky{width:100%;max-width:640px;aspect-ratio:1/1;touch-action:manipulation;cursor:crosshair;border-radius:50%}
+  .seg{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}
+  .seg button{min-width:48px;font-family:var(--mono)}
+  .seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);font-weight:700}
+  .slider-row{width:100%;max-width:640px}
+  .slider-row input[type=range]{width:100%;min-height:44px;padding:0;background:transparent;border:none;accent-color:var(--accent)}
+  .slider-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-family:var(--mono);font-size:14px}
   footer.sign{text-align:center;font-size:13px;color:var(--fg2);padding:8px 16px 24px;letter-spacing:.3px}
   @media (max-width:420px){ #nightBtn span{display:none} }
   @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -168,6 +181,47 @@
     <div id="result" aria-live="polite"></div>
     <p class="note" data-i18n="note"></p>
   </section>
+
+  <!-- BẦU TRỜI / SKY VIEW -->
+  <section class="card" id="skyCard" aria-labelledby="h-sky">
+    <h2 id="h-sky" data-i18n="h_sky"></h2>
+    <div class="sky-wrap">
+      <div class="seg" role="group" aria-labelledby="facingLbl">
+        <span id="facingLbl" class="sr" data-i18n="facing"></span>
+        <button data-face="0" aria-pressed="true">N</button>
+        <button data-face="90" aria-pressed="false">E</button>
+        <button data-face="180" aria-pressed="false">S</button>
+        <button data-face="270" aria-pressed="false">W</button>
+        <button id="compassBtn" class="icon" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>
+          <span data-i18n="compass_btn"></span>
+        </button>
+      </div>
+      <canvas id="sky" role="img" aria-label="Sky chart"></canvas>
+      <div id="skyStatus" class="status info" role="status" aria-live="polite" style="text-align:center"></div>
+      <div class="slider-row">
+        <div class="slider-head">
+          <label for="skyTime" style="margin:0" data-i18n="slider"></label>
+          <span id="skyTimeLbl"></span>
+        </div>
+        <input id="skyTime" type="range" min="-720" max="720" step="5" value="0">
+        <div class="row" style="justify-content:center">
+          <button id="skyReset" data-i18n="slider_reset"></button>
+          <button id="skyApply" class="primary" data-i18n="slider_apply"></button>
+        </div>
+      </div>
+      <div class="row" style="justify-content:center">
+        <div class="field"><label for="compOffset" data-i18n="comp_offset"></label><input id="compOffset" class="w-min" type="number" inputmode="decimal" step="0.5" value="0"></div>
+      </div>
+      <div class="hint" data-i18n="sky_hint" style="text-align:center;max-width:640px"></div>
+    </div>
+  </section>
+
+  <!-- CÀI ĐẶT / INSTALL -->
+  <section class="card" id="installCard" aria-labelledby="h-inst">
+    <h2 id="h-inst" data-i18n="h_inst"></h2>
+    <div class="install" data-i18n="inst_body"></div>
+  </section>
 </main>
 <footer class="sign">© 2026 Khang Dang</footer>
 
@@ -217,7 +271,25 @@
       gps_e1: 'Bị từ chối quyền vị trí. Cho phép trong cài đặt trình duyệt.',
       gps_e2: 'Không xác định được vị trí (máy không có GPS hoặc không thu được tín hiệu).',
       gps_e3: 'Hết thời gian chờ (60 s). Thử lại ở nơi thoáng hơn.', gps_manual: ' Hãy nhập tay.',
-      night_title: 'Night mode (đỏ)', lang_next: 'EN', lang_title: 'Switch to English'
+      night_title: 'Night mode (đỏ)', lang_next: 'EN', lang_title: 'Switch to English',
+      h_sky: '5 · Sky view (Bầu trời sao)', facing: 'Hướng nhìn', compass_btn: 'La bàn máy',
+      slider: 'Tua thời gian (±12 giờ)', slider_reset: 'Về giờ đã nhập', slider_apply: 'Dùng giờ này để tính',
+      comp_offset: 'Hiệu chỉnh la bàn máy (°, E+)',
+      sky_hint: 'Cạnh <b>dưới</b> bản đồ = hướng anh đang nhìn (như cầm planisphere). Tâm = thiên đỉnh, vòng ngoài = chân trời, vòng nét đứt = 30° và 60°. ' +
+        '<b>Chạm vào sao / hành tinh</b> để chọn và tính Zn ngay. La bàn máy là la bàn từ: trên tàu thép sai số lớn — nhập hiệu chỉnh (Variation + Deviation, E dương) hoặc dùng nút N/E/S/W.',
+      sky_selected_below: n => `${n} đang dưới chân trời — không hiện trên bản đồ.`,
+      comp_nosupport: 'Máy/trình duyệt không có cảm biến la bàn. Dùng nút N/E/S/W.',
+      comp_insecure: 'Cảm biến la bàn chỉ chạy khi mở app qua https (bản đã cài).',
+      comp_denied: 'Không được cấp quyền cảm biến chuyển động.',
+      comp_nodata: 'Không nhận được dữ liệu la bàn (máy không có cảm biến từ?). Dùng nút N/E/S/W.',
+      comp_heading: h => `Hướng máy: ${h}° (đã cộng hiệu chỉnh) — giơ máy về phía bầu trời.`,
+      face_word: 'Đang nhìn',
+      h_inst: 'Cài lên điện thoại',
+      inst_body: '<ol>' +
+        '<li><b>Android (Chrome):</b> mở link <a href="https://khangdang90.github.io/celestial-azimuth/">khangdang90.github.io/celestial-azimuth</a> → menu <b>⋮</b> → <b>Add to Home screen / Install app</b>.</li>' +
+        '<li><b>iPhone (Safari):</b> mở link → <b>Chia sẻ</b> → <b>Add to Home Screen</b>.</li>' +
+        '<li>Mở app một lần khi còn mạng, đợi khoảng 5 giây. Sau đó bật <b>chế độ máy bay</b> và mở lại app. Nếu vẫn tính được là offline đã chạy.</li>' +
+        '<li>Bấm <b>"Lấy vị trí GPS máy"</b> và cho phép quyền vị trí.</li></ol>'
     },
     en: {
       subtitle: 'Celestial azimuth &amp; compass error — offline',
@@ -256,7 +328,25 @@
       gps_e1: 'Location permission denied. Allow it in browser settings.',
       gps_e2: 'Position unavailable (no GPS or no signal).',
       gps_e3: 'Timed out (60 s). Try again in an open place.', gps_manual: ' Enter manually.',
-      night_title: 'Night mode (red)', lang_next: 'VI', lang_title: 'Chuyển sang tiếng Việt'
+      night_title: 'Night mode (red)', lang_next: 'VI', lang_title: 'Chuyển sang tiếng Việt',
+      h_sky: '5 · Sky view', facing: 'Facing', compass_btn: 'Device compass',
+      slider: 'Time travel (±12 h)', slider_reset: 'Back to entered time', slider_apply: 'Use this time',
+      comp_offset: 'Device compass correction (°, E+)',
+      sky_hint: 'The <b>bottom</b> edge = the direction you are facing (like a planisphere). Centre = zenith, outer ring = horizon, dashed rings = 30° and 60°. ' +
+        '<b>Tap a star / planet</b> to select it and compute Zn. The device compass is magnetic: large errors on a steel ship — enter a correction (Variation + Deviation, E positive) or use the N/E/S/W buttons.',
+      sky_selected_below: n => `${n} is below the horizon — not shown on the chart.`,
+      comp_nosupport: 'No compass sensor on this device/browser. Use N/E/S/W.',
+      comp_insecure: 'The compass sensor only works when the app is opened over https (installed app).',
+      comp_denied: 'Motion sensor permission denied.',
+      comp_nodata: 'No compass data received (no magnetometer?). Use N/E/S/W.',
+      comp_heading: h => `Device heading: ${h}° (correction applied) — hold the phone up to the sky.`,
+      face_word: 'Facing',
+      h_inst: 'Install on your phone',
+      inst_body: '<ol>' +
+        '<li><b>Android (Chrome):</b> open <a href="https://khangdang90.github.io/celestial-azimuth/">khangdang90.github.io/celestial-azimuth</a> → menu <b>⋮</b> → <b>Add to Home screen / Install app</b>.</li>' +
+        '<li><b>iPhone (Safari):</b> open the link → <b>Share</b> → <b>Add to Home Screen</b>.</li>' +
+        '<li>Open the app once while online and wait about 5 seconds. Then turn on <b>airplane mode</b> and reopen the app. If it still calculates, offline mode works.</li>' +
+        '<li>Tap <b>"Get device GPS position"</b> and allow location access.</li></ol>'
     }
   };
   let lang = 'vi';
@@ -340,6 +430,7 @@
 
   /* ---------- Tính & hiển thị ---------- */
   function render() {
+    scheduleSky();
     const out = $('result');
     const p = readPos(), tm = readUtc();
     $('utcLine').textContent = tm.date ? `UTC: ${fmtHMS(tm.date)}` : '';
@@ -437,12 +528,186 @@
     const on = document.body.classList.toggle('night');
     $('nightBtn').setAttribute('aria-pressed', on);
     document.querySelector('meta[name=theme-color]').content = on ? '#000000' : '#020617';
+    scheduleSky();
   }
   function toggleLang() {
     lang = lang === 'vi' ? 'en' : 'vi';
     try { localStorage.setItem('lang', lang); } catch (e) {}
     setGpsStatus('info', '');
     applyLang();
+  }
+
+  /* ---------- Bản đồ bầu trời (Sky view) ---------- */
+  const sky = { facing: 0, compass: false, heading: null, offsetMin: 0, hits: [], raf: 0, evt: null, timer: 0 };
+  const norm = x => ((x % 360) + 360) % 360;
+  const BODY_VN = Object.fromEntries(Astro.BODIES.map(b => [b.id, b.vn]));
+  const PLANET_COL = { venus: '#fde68a', mars: '#f87171', jupiter: '#fdba74', saturn: '#facc15' };
+  const CARD8 = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+  const cssVar = n => getComputedStyle(document.body).getPropertyValue(n).trim();
+  function setSky(cls, msg) { const s = $('skyStatus'); s.className = 'status ' + cls; s.textContent = msg; }
+  function scheduleSky() { if (!sky.raf) sky.raf = setTimeout(() => { sky.raf = 0; drawSky(); }, 16); }
+  function skyLabel(p) { return lang === 'vi' && (p.group === 'sun' || p.group === 'moon' || p.group === 'planet') ? BODY_VN[p.id] : p.name; }
+
+  function drawSky() {
+    const cv = $('sky'), ctx = cv.getContext('2d');
+    const size = cv.clientWidth || 320, dpr = window.devicePixelRatio || 1;
+    if (cv.width !== Math.round(size * dpr)) { cv.width = Math.round(size * dpr); cv.height = Math.round(size * dpr); }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, size, size);
+    const tm = readUtc(), pos = readPos();
+    if (!tm.date || pos.err) { $('skyTimeLbl').textContent = '—'; sky.hits = []; return; }
+    const date = new Date(tm.date.getTime() + sky.offsetMin * 60000);
+    const off = sky.offsetMin, oh = Math.floor(Math.abs(off) / 60), om = Math.abs(off) % 60;
+    $('skyTimeLbl').textContent = `UTC ${fmtHMS(date).slice(5, 16)}  (${off < 0 ? '−' : '+'}${oh}h${pad(om)})`;
+
+    const pts = Astro.skyPositions(date, pos.lat, pos.lon);
+    const night = document.body.classList.contains('night');
+    const fg = cssVar('--fg'), fg2 = cssVar('--fg2'), border = cssVar('--border'), accent = cssVar('--accent');
+    const cx = size / 2, cy = size / 2, R = size / 2 - 24;
+    const F = sky.compass && sky.heading != null ? sky.heading : sky.facing; // hướng nhìn → cạnh dưới
+    const proj = (az, alt) => { const r = (90 - alt) / 90 * R, a = (az - F) * Math.PI / 180; return [cx + r * Math.sin(a), cy + r * Math.cos(a)]; };
+
+    // Nền theo độ cao Mặt Trời: ngày / chạng vạng dân sự / hàng hải / đêm
+    const sa = pts.sun.alt;
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, 2 * Math.PI);
+    ctx.fillStyle = night ? '#070000' : sa > 0 ? '#1d4e89' : sa > -6 ? '#16365f' : sa > -12 ? '#0d2040' : '#050c20';
+    ctx.fill();
+    // Vòng độ cao 30°, 60° và chân trời
+    ctx.strokeStyle = border; ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
+    for (const a of [30, 60]) { ctx.beginPath(); ctx.arc(cx, cy, (90 - a) / 90 * R, 0, 2 * Math.PI); ctx.stroke(); }
+    ctx.setLineDash([]); ctx.strokeStyle = fg2; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, 2 * Math.PI); ctx.stroke();
+    // Vạch phương vị mỗi 10° và chữ N/NE/E…
+    ctx.lineWidth = 1;
+    for (let az = 0; az < 360; az += 10) {
+      const a = (az - F) * Math.PI / 180, s = Math.sin(a), c = Math.cos(a), len = az % 90 === 0 ? 9 : az % 30 === 0 ? 6 : 3;
+      ctx.strokeStyle = fg2; ctx.beginPath(); ctx.moveTo(cx + R * s, cy + R * c); ctx.lineTo(cx + (R - len) * s, cy + (R - len) * c); ctx.stroke();
+    }
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    CARD8.forEach((l, i) => {
+      const az = i * 45, a = (az - F) * Math.PI / 180, major = az % 90 === 0;
+      ctx.fillStyle = l === 'N' ? (night ? fg : '#f87171') : major ? fg : fg2;
+      ctx.font = (major ? '700 14px ' : '500 11px ') + 'system-ui, sans-serif';
+      ctx.fillText(l, cx + (R + 13) * Math.sin(a), cy + (R + 13) * Math.cos(a));
+    });
+
+    ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R, 0, 2 * Math.PI); ctx.clip();
+    // Đường chòm sao + tên chòm
+    ctx.strokeStyle = night ? 'rgba(255,60,60,.35)' : 'rgba(148,163,184,.45)'; ctx.lineWidth = 1;
+    const conLbl = [];
+    for (const c of Astro.CONSTELLATIONS) {
+      let sx = 0, sy = 0, n = 0;
+      for (const [a, b] of c.lines) {
+        const A = pts[Astro.lineKey(a)], B = pts[Astro.lineKey(b)];
+        if (A.alt < -3 || B.alt < -3) continue;
+        const [x1, y1] = proj(A.az, A.alt), [x2, y2] = proj(B.az, B.alt);
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+        sx += x1 + x2; sy += y1 + y2; n += 2;
+      }
+      if (n) conLbl.push([lang === 'vi' ? c.vi : c.en, sx / n, sy / n]);
+    }
+    ctx.font = 'italic 11px system-ui, sans-serif'; ctx.fillStyle = night ? 'rgba(255,80,80,.55)' : 'rgba(148,163,184,.8)';
+    for (const [name, x, y] of conLbl) ctx.fillText(name, x, y + 16);
+    // Sao phụ (mờ, không chọn được)
+    const starR = m => Math.max(1, 4.6 - 0.9 * m);
+    ctx.fillStyle = night ? '#a33' : '#cbd5e1';
+    for (const p of Object.values(pts)) if (p.group === 'extra' && p.alt > 0) {
+      const [x, y] = proj(p.az, p.alt); ctx.beginPath(); ctx.arc(x, y, starR(p.mag) * 0.85, 0, 2 * Math.PI); ctx.fill();
+    }
+    // Sao định vị, hành tinh, Mặt Trời, Mặt Trăng (chọn được)
+    sky.hits = [];
+    ctx.textAlign = 'left';
+    for (const p of Object.values(pts)) {
+      if (p.group === 'extra' || p.alt < -0.5) continue;
+      const [x, y] = proj(p.az, p.alt);
+      let r, col;
+      if (p.id === 'sun') { r = 9; col = night ? '#ff5030' : '#fbbf24'; }
+      else if (p.id === 'moon') { r = 8; col = night ? '#ff7070' : '#e5e7eb'; }
+      else if (p.group === 'planet') { r = 4.5; col = night ? '#ff6a3d' : PLANET_COL[p.id]; }
+      else { r = starR(p.mag); col = night ? '#ff4d4d' : '#ffffff'; }
+      ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI); ctx.fill();
+      ctx.fillStyle = p.group === 'star' ? fg2 : fg;
+      ctx.font = (p.group === 'star' ? '10.5px ' : '600 12px ') + 'system-ui, sans-serif';
+      ctx.fillText(skyLabel(p), x + r + 3, y);
+      sky.hits.push({ id: p.id, x, y });
+    }
+    // Thiên đỉnh
+    ctx.strokeStyle = fg2; ctx.beginPath(); ctx.moveTo(cx - 5, cy); ctx.lineTo(cx + 5, cy); ctx.moveTo(cx, cy - 5); ctx.lineTo(cx, cy + 5); ctx.stroke();
+    // Thiên thể đang chọn: vòng tròn + đường phương vị
+    const sp = pts[$('body').value];
+    if (sp && sp.alt >= -0.5) {
+      const [x, y] = proj(sp.az, sp.alt);
+      ctx.strokeStyle = accent; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x, y, 13, 0, 2 * Math.PI); ctx.stroke();
+      ctx.lineWidth = 1; ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(x, y); ctx.stroke(); ctx.setLineDash([]);
+    }
+    ctx.restore();
+
+    if (!sky.compass) {
+      if (sp && sp.alt < -0.5) setSky('err', t('sky_selected_below')(skyLabel(sp)));
+      else setSky('info', `${t('face_word')}: ${CARD8[Math.round(F / 45) % 8]} (${Math.round(F)}°)`);
+    }
+  }
+
+  // Chạm vào bản đồ → chọn thiên thể gần nhất
+  function skyTap(ev) {
+    const rect = $('sky').getBoundingClientRect(), x = ev.clientX - rect.left, y = ev.clientY - rect.top;
+    let best = null, bd = 24;
+    for (const h of sky.hits) { const d = Math.hypot(h.x - x, h.y - y); if (d < bd) { bd = d; best = h; } }
+    if (!best) return;
+    if (!$('body').querySelector(`option[value="${best.id}"]`)) { $('starFilter').value = ''; fillBodies(''); }
+    $('body').value = best.id;
+    render();
+  }
+
+  // Thanh trượt thời gian
+  function skySlide() { sky.offsetMin = +$('skyTime').value; scheduleSky(); }
+  function skyReset() { $('skyTime').value = 0; skySlide(); }
+  function skyApply() {
+    const tm = readUtc(); if (!tm.date) return;
+    fillDateTime(new Date(tm.date.getTime() + sky.offsetMin * 60000));
+    $('skyTime').value = 0; sky.offsetMin = 0; render();
+  }
+
+  // Hướng nhìn: nút N/E/S/W hoặc la bàn điện thoại
+  function setFacingButtons() {
+    document.querySelectorAll('[data-face]').forEach(b => b.setAttribute('aria-pressed', !sky.compass && +b.dataset.face === sky.facing));
+    $('compassBtn').setAttribute('aria-pressed', sky.compass);
+  }
+  function setFacing(deg) { stopCompass(); sky.facing = deg; setFacingButtons(); scheduleSky(); }
+  // Hướng mặt sau của máy (camera) từ alpha/beta/gamma (W3C); máy nằm ngang → hướng đỉnh máy
+  function headingFrom(a, b, g) {
+    const r = Math.PI / 180, ca = Math.cos(a * r), sa = Math.sin(a * r), sb = Math.sin(b * r), sg = Math.sin(g * r), cg = Math.cos(g * r);
+    const E = -ca * sg - sa * sb * cg, N = -sa * sg + ca * sb * cg;
+    if (Math.hypot(E, N) > 0.35) return norm(Math.atan2(E, N) / r);
+    const ang = (screen.orientation && screen.orientation.angle) || 0;
+    return norm(360 - a + ang);
+  }
+  function onOrient(e) {
+    let h = null;
+    if (typeof e.webkitCompassHeading === 'number') h = e.webkitCompassHeading; // iOS
+    else if (e.alpha != null && (e.absolute || sky.evt === 'deviceorientationabsolute')) h = headingFrom(e.alpha, e.beta || 0, e.gamma || 0);
+    if (h == null) return;
+    h = norm(h + (parseFloat($('compOffset').value) || 0)); // la bàn từ → hướng thật (Var + Dev)
+    if (sky.heading == null) sky.heading = h;
+    else { const d = ((h - sky.heading + 540) % 360) - 180; sky.heading = norm(sky.heading + d * 0.25); } // làm mượt
+    setSky('info', t('comp_heading')(Math.round(sky.heading)));
+    scheduleSky();
+  }
+  async function startCompass() {
+    if (!window.isSecureContext) return setSky('err', t('comp_insecure'));
+    if (typeof DeviceOrientationEvent === 'undefined') return setSky('err', t('comp_nosupport'));
+    if (typeof DeviceOrientationEvent.requestPermission === 'function') { // iOS 13+
+      try { if (await DeviceOrientationEvent.requestPermission() !== 'granted') return setSky('err', t('comp_denied')); }
+      catch (e) { return setSky('err', t('comp_denied')); }
+    }
+    sky.compass = true; sky.heading = null; setFacingButtons();
+    sky.evt = 'ondeviceorientationabsolute' in window ? 'deviceorientationabsolute' : 'deviceorientation';
+    window.addEventListener(sky.evt, onOrient);
+    sky.timer = setTimeout(() => { if (sky.compass && sky.heading == null) { stopCompass(); setSky('err', t('comp_nodata')); } }, 3000);
+  }
+  function stopCompass() {
+    if (sky.evt) window.removeEventListener(sky.evt, onOrient);
+    clearTimeout(sky.timer); sky.evt = null; sky.compass = false; sky.heading = null; setFacingButtons();
   }
 
   /* ---------- Khởi động ---------- */
@@ -457,6 +722,13 @@
   $('gpsBtn').addEventListener('click', getGps);
   $('nightBtn').addEventListener('click', toggleNight);
   $('langBtn').addEventListener('click', toggleLang);
+  $('sky').addEventListener('click', skyTap);
+  $('skyTime').addEventListener('input', skySlide);
+  $('skyReset').addEventListener('click', skyReset);
+  $('skyApply').addEventListener('click', skyApply);
+  document.querySelectorAll('[data-face]').forEach(b => b.addEventListener('click', () => setFacing(+b.dataset.face)));
+  $('compassBtn').addEventListener('click', () => sky.compass ? (stopCompass(), scheduleSky()) : startCompass());
+  window.addEventListener('resize', scheduleSky);
   setNow();
   applyLang();
 

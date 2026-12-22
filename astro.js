@@ -302,6 +302,71 @@
     return out;
   }
 
+  /* ---------- Dữ liệu vẽ chòm sao (chỉ để hiển thị, độ chính xác ~0.1°) ---------- */
+  // Sao phụ: [khoá, RA J2000, Dec J2000, mag, tên] — nguồn Wikidata (P6257/P6258/P1215); mag Mizar theo trí nhớ
+  const EXTRA = [
+    ['dOri',83.0017,-0.2991,2.41,'Mintaka'],['zOri',85.1897,-1.9426,1.77,'Alnitak'],['kOri',86.9391,-9.6696,2.06,'Saiph'],['lOri',83.7845,9.9342,3.66,'Meissa'],
+    ['bUMa',165.4603,56.3824,2.37,'Merak'],['gUMa',178.4577,53.6948,2.44,'Phecda'],['dUMa',183.8565,57.0326,3.32,'Megrez'],['zUMa',200.9814,54.9254,2.23,'Mizar'],
+    ['dUMi',263.0542,86.5865,4.34,'δ UMi'],['eUMi',251.4927,82.0373,4.21,'ε UMi'],['zUMi',236.0147,77.7945,4.27,'ζ UMi'],['hUMi',244.3761,75.7553,4.20,'η UMi'],['gUMi',230.1822,71.8340,3.00,'Pherkad'],
+    ['bCas',2.2945,59.1498,2.27,'Caph'],['gCas',14.1772,60.7167,2.39,'γ Cas'],['dCas',21.4540,60.2353,2.68,'Ruchbah'],['eCas',28.5989,63.6701,3.37,'Segin'],
+    ['bCru',191.9303,-59.6888,1.25,'Mimosa'],['dCru',183.7863,-58.7489,2.75,'δ Cru'],
+    ['bSco',241.3593,-19.8054,2.50,'Acrab'],['dSco',240.0834,-22.6217,2.32,'Dschubba'],['pSco',239.7130,-26.1141,2.91,'π Sco'],['sSco',245.2817,-25.5928,2.89,'σ Sco'],
+    ['tSco',248.9706,-28.2160,2.81,'τ Sco'],['eSco',252.5409,-34.2932,2.29,'ε Sco'],['m1Sco',252.9676,-38.0474,2.98,'μ Sco'],['z2Sco',253.6459,-42.3613,3.62,'ζ Sco'],
+    ['hSco',258.0383,-43.2392,3.33,'η Sco'],['thSco',264.3297,-42.9978,1.86,'Sargas'],['i1Sco',266.8962,-40.1270,2.99,'ι Sco'],['kSco',265.6220,-39.0300,2.39,'κ Sco'],['uSco',262.6910,-37.2958,2.65,'Lesath'],
+    ['gCyg',305.5571,40.2567,2.23,'Sadr'],['bCyg',292.6804,27.9597,3.20,'Albireo'],['eCyg',311.5548,33.9717,2.48,'ε Cyg'],['dCyg',296.2437,45.1308,2.87,'δ Cyg'],
+    ['gAql',296.5649,10.6133,2.72,'Tarazed'],['bAql',298.8283,6.4067,3.71,'Alshain'],
+    ['hLeo',151.8331,16.7627,3.41,'η Leo'],['gLeo',154.9931,19.8415,1.98,'Algieba'],['zLeo',154.1726,23.4173,3.41,'Adhafera'],['mLeo',148.1909,26.0070,3.88,'Rasalas'],
+    ['eLeo',146.4628,23.7743,2.98,'ε Leo'],['dLeo',168.5278,20.5231,2.53,'Zosma'],['thLeo',168.5600,15.4296,3.35,'Chertan'],
+    ['aGem',113.6495,31.8883,1.58,'Castor'],
+    ['bCMa',95.6749,-17.9559,1.97,'Mirzam'],['dCMa',107.0979,-26.3932,1.84,'Wezen'],['hCMa',111.0238,-29.3031,2.45,'Aludra'],
+    ['bPeg',345.9436,28.0828,2.42,'Scheat'],['gPeg',3.3090,15.1836,2.84,'Algenib'],
+    ['g2Sgr',271.4520,-30.4241,2.99,'Alnasl'],['dSgr',275.2485,-29.8281,2.67,'Kaus Media'],['lSgr',276.9927,-25.4217,2.81,'Kaus Borealis'],
+    ['phSgr',281.4141,-26.9908,3.14,'φ Sgr'],['tSgr',286.7350,-27.6704,3.31,'τ Sgr'],['zSgr',285.6530,-29.8801,2.59,'Ascella'],
+    ['zTau',84.4112,21.1425,3.03,'ζ Tau'],['th2Tau',67.1656,15.8709,3.41,'θ Tau'],['gTau',64.9483,15.6276,3.65,'γ Tau'],['d1Tau',65.7337,17.5425,3.76,'δ Tau'],['eTau',67.1542,19.1804,3.53,'Ain'],
+    ['bTrA',238.7857,-63.4307,2.85,'β TrA'],['gTrA',229.7274,-68.6795,2.89,'γ TrA']
+  ];
+  // Đường nối: số = sao định vị (0 = Polaris), chuỗi = khoá sao phụ
+  const CONSTELLATIONS = [
+    { en: 'Orion', vi: 'Lạp Hộ', lines: [[16,13],[13,'dOri'],['dOri',15],[15,'zOri'],['zOri',16],['zOri','kOri'],['dOri',11],[16,'lOri'],['lOri',13]] },
+    { en: 'Ursa Major', vi: 'Đại Hùng', lines: [[27,'bUMa'],['bUMa','gUMa'],['gUMa','dUMa'],['dUMa',27],['dUMa',32],[32,'zUMa'],['zUMa',34]] },
+    { en: 'Ursa Minor', vi: 'Tiểu Hùng', lines: [[0,'dUMi'],['dUMi','eUMi'],['eUMi','zUMi'],['zUMi',40],[40,'gUMi'],['gUMi','hUMi'],['hUMi','zUMi']] },
+    { en: 'Cassiopeia', vi: 'Thiên Hậu', lines: [['bCas',3],[3,'gCas'],['gCas','dCas'],['dCas','eCas']] },
+    { en: 'Crux', vi: 'Nam Thập Tự', lines: [[30,31],['bCru','dCru']] },
+    { en: 'Centaurus', vi: 'Bán Nhân Mã', lines: [[38,35],[35,36]] },
+    { en: 'Scorpius', vi: 'Bọ Cạp', lines: [['bSco','dSco'],['dSco','pSco'],['dSco','sSco'],['sSco',42],[42,'tSco'],['tSco','eSco'],['eSco','m1Sco'],['m1Sco','z2Sco'],['z2Sco','hSco'],['hSco','thSco'],['thSco','i1Sco'],['i1Sco','kSco'],['kSco',45],[45,'uSco']] },
+    { en: 'Cygnus', vi: 'Thiên Nga', lines: [[53,'gCyg'],['gCyg','bCyg'],['eCyg','gCyg'],['gCyg','dCyg']] },
+    { en: 'Aquila', vi: 'Thiên Ưng', lines: [['gAql',51],[51,'bAql']] },
+    { en: 'Leo', vi: 'Sư Tử', lines: [[26,'hLeo'],['hLeo','gLeo'],['gLeo','zLeo'],['zLeo','mLeo'],['mLeo','eLeo'],['gLeo','dLeo'],['dLeo',28],[28,'thLeo'],['thLeo',26],['thLeo','dLeo']] },
+    { en: 'Gemini', vi: 'Song Tử', lines: [['aGem',21]] },
+    { en: 'Canis Major', vi: 'Đại Khuyển', lines: [['bCMa',18],[18,'dCMa'],['dCMa',19],['dCMa','hCMa']] },
+    { en: 'Pegasus', vi: 'Phi Mã', lines: [[57,'bPeg'],['bPeg',1],[1,'gPeg'],['gPeg',57]] },
+    { en: 'Sagittarius', vi: 'Nhân Mã', lines: [['g2Sgr','dSgr'],['dSgr',48],[48,'g2Sgr'],['dSgr','lSgr'],['lSgr','phSgr'],['phSgr','dSgr'],['phSgr',50],[50,'tSgr'],['tSgr','zSgr'],['zSgr','phSgr'],['zSgr',48]] },
+    { en: 'Taurus', vi: 'Kim Ngưu', lines: [[10,'th2Tau'],['th2Tau','gTau'],['gTau','d1Tau'],['d1Tau','eTau'],['eTau',14],[10,'zTau']] },
+    { en: 'Triangulum Australe', vi: 'Nam Tam Giác', lines: [[43,'bTrA'],['bTrA','gTrA'],['gTrA',43]] }
+  ];
+  const lineKey = r => typeof r === 'number' ? 'star:' + r : 'x:' + r;
+  const PLANET_MAG = { sun: -26.7, moon: -12, venus: -4.2, mars: 0.8, jupiter: -2.3, saturn: 0.7 };
+
+  /** Vị trí Az/Alt của mọi thiên thể (định vị + phụ) tại thời điểm và vị trí cho trước — dùng cho bản đồ bầu trời */
+  function skyPositions(date, lat, lon) {
+    const jd = jdFromDate(date), jde = jd + DELTA_T / 86400;
+    const T = (jde - 2451545) / 36525;
+    const g = gast(jd, nutation(T));
+    const pts = {};
+    for (const b of BODIES) {
+      const eq = equatorial(b.id, jde);
+      const h = horizontal(eq.ra, eq.dec, g, lat, lon);
+      const alt = b.id === 'moon' ? h.hc - eq.hp * cos(h.hc) : h.hc;
+      pts[b.id] = { id: b.id, group: b.group, name: b.name, az: h.zn, alt, mag: b.group === 'star' ? b.mag : PLANET_MAG[b.id] };
+    }
+    for (const [k, ra, dec, mag, name] of EXTRA) {
+      const eq = starApparent(ra, dec, 0, 0, jde);
+      const h = horizontal(eq.ra, eq.dec, g, lat, lon);
+      pts['x:' + k] = { id: 'x:' + k, group: 'extra', name, az: h.zn, alt: h.hc, mag };
+    }
+    return pts;
+  }
+
   /* Sai số la bàn: Error = Zn − bearing, chuẩn hoá (−180, 180]; dương = E (la bàn chỉ thấp) */
   function compassError(zn, bearing) {
     let e = norm360(zn - bearing);
@@ -309,7 +374,7 @@
     return e;
   }
 
-  const api = { compute, compassError, BODIES, STARS, jdFromDate, nutation, gast, sun, moon, planet, starApparent, horizontal, norm360, DELTA_T };
+  const api = { compute, compassError, skyPositions, CONSTELLATIONS, EXTRA, lineKey, BODIES, STARS, jdFromDate, nutation, gast, sun, moon, planet, starApparent, horizontal, norm360, DELTA_T };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.Astro = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
