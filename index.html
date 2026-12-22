@@ -95,7 +95,8 @@
   .install li{margin-bottom:6px}
   .install a{color:var(--accent);word-break:break-all}
   .sky-wrap{display:flex;flex-direction:column;align-items:center;gap:12px}
-  #sky{width:100%;max-width:640px;aspect-ratio:1/1;touch-action:manipulation;cursor:crosshair;border-radius:50%}
+  #sky{width:100%;max-width:640px;aspect-ratio:1/1;touch-action:pan-y;cursor:grab;border-radius:50%;user-select:none;-webkit-user-select:none}
+  #sky.zoomed{touch-action:none}
   .seg{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}
   .seg button{min-width:48px;font-family:var(--mono)}
   .seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);font-weight:700}
@@ -222,6 +223,14 @@
         </button>
       </div>
       <canvas id="sky" role="img" aria-label="Sky chart"></canvas>
+      <div class="seg">
+        <button id="zoomOut" aria-label="Zoom out">−</button>
+        <button id="zoomIn" aria-label="Zoom in">+</button>
+        <button id="zenithBtn" class="icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg>
+          <span data-i18n="zenith_btn"></span>
+        </button>
+      </div>
       <div id="skyStatus" class="status info" role="status" aria-live="polite" style="text-align:center"></div>
       <div class="slider-row">
         <div class="slider-head">
@@ -299,7 +308,9 @@
       h_sky: '5 · Sky view (Bầu trời sao)', facing: 'Hướng nhìn', compass_btn: 'La bàn máy',
       slider: 'Tua thời gian (±12 giờ)', slider_reset: 'Về giờ đã nhập', slider_apply: 'Dùng giờ này để tính',
       comp_offset: 'Hiệu chỉnh la bàn máy (°, E+)',
+      zenith_btn: 'Về thiên đỉnh',
       sky_hint: 'Cạnh <b>dưới</b> bản đồ = hướng anh đang nhìn (như cầm planisphere). Tâm = thiên đỉnh, vòng ngoài = chân trời, vòng nét đứt = 30° và 60°. ' +
+        '<b>Vuốt ngang</b> để xoay bản đồ, <b>chụm 2 ngón</b> hoặc nút +/− để phóng to, khi đã phóng to thì kéo 1 ngón để dời; nút <b>Về thiên đỉnh</b> đưa bản đồ về như cũ. ' +
         '<b>Chạm vào sao / hành tinh</b> để chọn và tính Zn ngay. La bàn máy là la bàn từ: trên tàu thép sai số lớn — nhập hiệu chỉnh (Variation + Deviation, E dương) hoặc dùng nút N/E/S/W.',
       sky_selected_below: n => `${n} đang dưới chân trời — không hiện trên bản đồ.`,
       comp_nosupport: 'Máy/trình duyệt không có cảm biến la bàn. Dùng nút N/E/S/W.',
@@ -356,7 +367,9 @@
       h_sky: '5 · Sky view', facing: 'Facing', compass_btn: 'Device compass',
       slider: 'Time travel (±12 h)', slider_reset: 'Back to entered time', slider_apply: 'Use this time',
       comp_offset: 'Device compass correction (°, E+)',
+      zenith_btn: 'Back to zenith',
       sky_hint: 'The <b>bottom</b> edge = the direction you are facing (like a planisphere). Centre = zenith, outer ring = horizon, dashed rings = 30° and 60°. ' +
+        '<b>Swipe sideways</b> to rotate, <b>pinch</b> or +/− to zoom, drag with one finger when zoomed; <b>Back to zenith</b> resets the view. ' +
         '<b>Tap a star / planet</b> to select it and compute Zn. The device compass is magnetic: large errors on a steel ship — enter a correction (Variation + Deviation, E positive) or use the N/E/S/W buttons.',
       sky_selected_below: n => `${n} is below the horizon — not shown on the chart.`,
       comp_nosupport: 'No compass sensor on this device/browser. Use N/E/S/W.',
@@ -571,7 +584,8 @@
   }
 
   /* ---------- Bản đồ bầu trời (Sky view) ---------- */
-  const sky = { facing: 0, compass: false, heading: null, offsetMin: 0, hits: [], raf: 0, evt: null, timer: 0 };
+  const sky = { facing: 0, compass: false, heading: null, offsetMin: 0, hits: [], raf: 0, evt: null, timer: 0,
+                zoom: 1, panX: 0, panY: 0, dragged: false };
   const norm = x => ((x % 360) + 360) % 360;
   const BODY_VN = Object.fromEntries(Astro.BODIES.map(b => [b.id, b.vn]));
   const PLANET_COL = { venus: '#fde68a', mars: '#f87171', jupiter: '#fdba74', saturn: '#facc15' };
@@ -596,7 +610,8 @@
     const pts = Astro.skyPositions(date, pos.lat, pos.lon);
     const night = document.body.classList.contains('night');
     const fg = cssVar('--fg'), fg2 = cssVar('--fg2'), border = cssVar('--border'), accent = cssVar('--accent');
-    const cx = size / 2, cy = size / 2, R = size / 2 - 24;
+    // Phóng to/kéo: tâm (thiên đỉnh) dời theo pan, bán kính nhân zoom
+    const cx = size / 2 + sky.panX, cy = size / 2 + sky.panY, R = (size / 2 - 24) * sky.zoom;
     const F = sky.compass && sky.heading != null ? sky.heading : sky.facing; // hướng nhìn → cạnh dưới
     const proj = (az, alt) => { const r = (90 - alt) / 90 * R, a = (az - F) * Math.PI / 180; return [cx + r * Math.sin(a), cy + r * Math.cos(a)]; };
 
@@ -683,6 +698,7 @@
 
   // Chạm vào bản đồ → chọn thiên thể gần nhất
   function skyTap(ev) {
+    if (sky.dragged) { sky.dragged = false; return; } // vừa kéo/xoay, không phải chạm
     const rect = $('sky').getBoundingClientRect(), x = ev.clientX - rect.left, y = ev.clientY - rect.top;
     let best = null, bd = 24;
     for (const h of sky.hits) { const d = Math.hypot(h.x - x, h.y - y); if (d < bd) { bd = d; best = h; } }
@@ -707,6 +723,52 @@
     $('compassBtn').setAttribute('aria-pressed', sky.compass);
   }
   function setFacing(deg) { stopCompass(); sky.facing = deg; setFacingButtons(); scheduleSky(); }
+
+  // Xoay / phóng to / kéo bản đồ bằng tay
+  // 1 ngón: chưa phóng to → xoay quanh thiên đỉnh; đã phóng to → kéo. 2 ngón: chụm để phóng to. Chuột: lăn để phóng to.
+  const ptrs = new Map(); let g0 = null;
+  const skyPt = e => { const r = $('sky').getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  const curF = () => sky.compass && sky.heading != null ? sky.heading : sky.facing;
+  function setZoom(z, mx, my) { // phóng to quanh điểm (mx,my) trên canvas
+    const half = $('sky').clientWidth / 2;
+    z = Math.min(6, Math.max(1, z));
+    const lx = (mx - half - sky.panX) / sky.zoom, ly = (my - half - sky.panY) / sky.zoom;
+    sky.zoom = z;
+    if (z === 1) { sky.panX = sky.panY = 0; } else { sky.panX = mx - half - lx * z; sky.panY = my - half - ly * z; }
+    $('sky').classList.toggle('zoomed', z > 1);
+    scheduleSky();
+  }
+  function zenithReset() { sky.zoom = 1; sky.panX = sky.panY = 0; $('sky').classList.remove('zoomed'); scheduleSky(); }
+  function gestureStart() {
+    const p = [...ptrs.values()], half = $('sky').clientWidth / 2;
+    if (p.length === 1) g0 = { n: 1, x: p[0].x, y: p[0].y, F: curF(), th: Math.atan2(p[0].x - half - sky.panX, p[0].y - half - sky.panY), px: sky.panX, py: sky.panY };
+    else if (p.length >= 2) g0 = { n: 2, d: Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) || 1, z: sky.zoom };
+  }
+  $('sky').addEventListener('pointerdown', e => { ptrs.set(e.pointerId, skyPt(e)); sky.dragged = false; gestureStart(); });
+  $('sky').addEventListener('pointermove', e => {
+    if (!ptrs.has(e.pointerId) || !g0) return;
+    ptrs.set(e.pointerId, skyPt(e));
+    const p = [...ptrs.values()], half = $('sky').clientWidth / 2;
+    if (g0.n === 1 && p.length === 1) {
+      const dx = p[0].x - g0.x, dy = p[0].y - g0.y;
+      if (!sky.dragged && Math.hypot(dx, dy) < 6) return;
+      sky.dragged = true;
+      if (sky.zoom > 1) { sky.panX = g0.px + dx; sky.panY = g0.py + dy; }
+      else { // giữ phương vị dưới ngón tay không đổi: F1 = F0 + θ0 − θ1
+        if (sky.compass) stopCompass();
+        const th = Math.atan2(p[0].x - half - sky.panX, p[0].y - half - sky.panY);
+        sky.facing = norm(g0.F + (g0.th - th) * 180 / Math.PI); setFacingButtons();
+      }
+      scheduleSky();
+    } else if (g0.n === 2 && p.length >= 2) {
+      sky.dragged = true;
+      setZoom(g0.z * Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) / g0.d, (p[0].x + p[1].x) / 2, (p[0].y + p[1].y) / 2);
+    }
+  });
+  const ptrEnd = e => { ptrs.delete(e.pointerId); if (ptrs.size) gestureStart(); else g0 = null; };
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => $('sky').addEventListener(ev, ptrEnd));
+  $('sky').addEventListener('wheel', e => { e.preventDefault(); const p = skyPt(e); setZoom(sky.zoom * (e.deltaY < 0 ? 1.25 : 0.8), p.x, p.y); }, { passive: false });
+  const zoomBtn = f => { const h = $('sky').clientWidth / 2; setZoom(sky.zoom * f, h + 0, h + 0); };
   // Hướng mặt sau của máy (camera) từ alpha/beta/gamma (W3C); máy nằm ngang → hướng đỉnh máy
   function headingFrom(a, b, g) {
     const r = Math.PI / 180, ca = Math.cos(a * r), sa = Math.sin(a * r), sb = Math.sin(b * r), sg = Math.sin(g * r), cg = Math.cos(g * r);
@@ -768,6 +830,9 @@
   $('pinName').addEventListener('click', () => $('resultCard').scrollIntoView({ behavior: 'smooth', block: 'start' }));
   $('pinBrg').addEventListener('input', () => { $('brg').value = $('pinBrg').value; render(); }); // ô ghim → ô chính
   $('sky').addEventListener('click', skyTap);
+  $('zoomIn').addEventListener('click', () => zoomBtn(1.5));
+  $('zoomOut').addEventListener('click', () => zoomBtn(1 / 1.5));
+  $('zenithBtn').addEventListener('click', zenithReset);
   $('skyTime').addEventListener('input', skySlide);
   $('skyReset').addEventListener('click', skyReset);
   $('skyApply').addEventListener('click', skyApply);
