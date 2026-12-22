@@ -1,7 +1,7 @@
 // Service worker: cache-first toàn bộ app để chạy offline.
 // Khi sửa bất kỳ file nào, tăng VERSION để máy đã cài tải bản mới.
-const VERSION = 'azimuth-v20';
-const FILES = ['./', './index.html', './astro.js', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
+const VERSION = 'azimuth-v21';
+const FILES = ['./', './index.html', './astro.js', './manifest.webmanifest', './icon.svg', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
