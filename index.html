@@ -29,6 +29,17 @@
        padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
   header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--border);
          display:flex;align-items:center;gap:8px;padding:10px 16px}
+  header{flex-wrap:wrap}
+  /* Thanh kết quả ghim (hiện khi thẻ Kết quả khuất khỏi màn hình) */
+  #pin{flex-basis:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:2px 0 0;padding:0;
+       background:none;border:none;min-height:0;text-align:left;cursor:pointer}
+  #pin[hidden]{display:none}
+  #pin .pn{grid-column:1/-1;font-size:12.5px;color:var(--fg2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #pin .pn b{color:var(--fg);font-weight:600}
+  #pin .pk{background:var(--muted);border-radius:8px;padding:4px 8px;min-width:0}
+  #pin .pk i{display:block;font-style:normal;font-size:11px;color:var(--fg2);line-height:1.3}
+  #pin .pk span{display:block;font-family:var(--mono);font-size:19px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.25;white-space:nowrap}
+  #pin .pk span.e{color:var(--east)} #pin .pk span.w{color:var(--west)} #pin .pk span.bad{color:var(--err)}
   header h1{font-size:18px;margin:0;flex:1;font-weight:600;letter-spacing:.2px;min-width:0}
   header h1 small{display:block;font-size:12px;color:var(--fg2);font-weight:400}
   main{max-width:1100px;margin:0 auto;padding:16px;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
@@ -87,7 +98,9 @@
   .slider-row input[type=range]{width:100%;min-height:44px;padding:0;background:transparent;border:none;accent-color:var(--accent)}
   .slider-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-family:var(--mono);font-size:14px}
   footer.sign{text-align:center;font-size:13px;color:var(--fg2);padding:8px 16px 24px;letter-spacing:.3px}
-  @media (max-width:420px){ #nightBtn span{display:none} }
+  @media (max-width:420px){ #nightBtn span{display:none}
+    main{padding:10px;gap:12px} #skyCard{padding:12px 6px} header{padding:8px 12px}
+    header:has(#pin:not([hidden])) h1 small{display:none} }
   @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -100,6 +113,7 @@
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
     <span>Night</span>
   </button>
+  <button id="pin" hidden aria-label="Result"></button>
 </header>
 
 <main>
@@ -434,7 +448,7 @@
     const out = $('result');
     const p = readPos(), tm = readUtc();
     $('utcLine').textContent = tm.date ? `UTC: ${fmtHMS(tm.date)}` : '';
-    if (p.err || tm.err) { out.innerHTML = `<div class="warn bad">${p.err || tm.err}</div>`; return; }
+    if (p.err || tm.err) { out.innerHTML = `<div class="warn bad">${p.err || tm.err}</div>`; $('pin').innerHTML = `<div class="pn" style="color:var(--err)">${p.err || tm.err}</div>`; return; }
     const id = $('body').value;
     const b = Astro.BODIES.find(x => x.id === id);
     const r = Astro.compute(id, tm.date, p.lat, p.lon);
@@ -476,6 +490,14 @@
       <div style="font-weight:600;margin:4px 0 6px">${b.name} <span style="color:var(--fg2);font-weight:400">${b.group === 'star' || lang === 'vi' ? b.vn : ''}</span></div>
       <table>${rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</table>
       ${warns.map(([c, w]) => `<div class="warn ${c}">${w}</div>`).join('')}`;
+
+    // Thanh ghim: tên + Zn + Hc + Error (giờ đã nhập, không theo thanh trượt bản đồ)
+    let pe = '—', pc = '';
+    if (brgOk) { const e = Astro.compassError(r.zn, brg), s = Math.abs(e) < 0.05 ? '' : (e > 0 ? 'E' : 'W'); pe = `${Math.abs(e).toFixed(1)}°${s}`; pc = s.toLowerCase(); }
+    $('pin').innerHTML = `<div class="pn"><b>${b.name}</b> · UTC ${fmtHMS(tm.date).slice(11, 19)}</div>
+      <div class="pk"><i>Zn</i><span>${r.zn.toFixed(1)}°</span></div>
+      <div class="pk"><i>Hc</i><span class="${r.hc < 0 ? 'bad' : ''}">${r.hc.toFixed(1)}°</span></div>
+      <div class="pk"><i>Error</i><span class="${pc}">${pe}</span></div>`;
   }
 
   /* ---------- Thời gian: Bây giờ / tab ---------- */
@@ -722,6 +744,15 @@
   $('gpsBtn').addEventListener('click', getGps);
   $('nightBtn').addEventListener('click', toggleNight);
   $('langBtn').addEventListener('click', toggleLang);
+  // Hiện thanh ghim khi thẻ Kết quả khuất; chạm vào thanh → cuộn về Kết quả
+  function updatePin() {
+    const r = $('result').getBoundingClientRect();
+    $('pin').hidden = r.top < innerHeight - 80 && r.bottom > 150; // thẻ Kết quả đang thấy rõ → ẩn
+  }
+  addEventListener('scroll', updatePin, { passive: true });
+  addEventListener('resize', updatePin);
+  updatePin();
+  $('pin').addEventListener('click', () => $('resultCard').scrollIntoView({ behavior: 'smooth', block: 'start' }));
   $('sky').addEventListener('click', skyTap);
   $('skyTime').addEventListener('input', skySlide);
   $('skyReset').addEventListener('click', skyReset);
