@@ -45,11 +45,10 @@
   #pin .pk i{display:block;font-style:normal;font-size:11px;color:var(--fg2);line-height:1.3}
   #pin .pk span{display:block;font-family:var(--mono);font-size:18px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.25;white-space:nowrap}
   #pin .pk span.e{color:var(--east)} #pin .pk span.w{color:var(--west)} #pin .pk span.bad{color:var(--err)}
-  /* Logo "LaK" giống lakCal: chữ ghép trong ô trắng nổi */
-  header .logo{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(145deg,#fff 0%,#ffe3dc 100%);color:#7c2318;
-    box-shadow:0 6px 16px rgba(0,0,0,.3),0 0 0 2px rgba(255,255,255,.35),inset 0 -2px 0 rgba(124,35,24,.14)}
-  header .logo svg{width:32px;height:27px;fill:none;stroke:currentColor;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
-  body.night header .logo{background:#2a0505;color:#ff3b30;box-shadow:none} /* ban đêm: không để ô trắng gây lóa */
+  /* Logo "LaK": cùng tông app — ô xanh đen, nét màu accent (ban đêm tự thành đỏ) */
+  .logo{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(145deg,var(--muted),var(--bg));color:var(--accent);border:1px solid var(--border)}
+  .logo svg{width:32px;height:27px;fill:none;stroke:currentColor;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+  #gate .logo{width:64px;height:64px;border-radius:18px} #gate .logo svg{width:52px;height:43px}
   header h1{font-size:18px;margin:0;flex:1;font-weight:600;letter-spacing:.2px;min-width:0}
   header h1 small{display:block;font-size:12px;color:var(--fg2);font-weight:400}
   main{max-width:1100px;margin:0 auto;padding:16px;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
@@ -133,7 +132,7 @@
 </head>
 <body>
 <div id="gate"><div class="box">
-  <svg width="48" height="48" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="none" stroke="currentColor" stroke-width="3"/><path d="M32 8 L38 32 L32 56 L26 32 Z" fill="currentColor" opacity=".85"/></svg>
+  <i class="logo" aria-hidden="true"><svg viewBox="0 0 58 48"><path d="M7 5v37h30V5"/><circle cx="22.5" cy="28" r="6.5"/><path d="M29 21.5v13M37 25l12-20M40.5 19.5 53 42"/></svg></i>
   <h1>Celestial Azimuth</h1>
   <p id="gateText"></p>
   <div id="gateBtn"></div>
