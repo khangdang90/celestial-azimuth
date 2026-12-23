@@ -79,7 +79,7 @@
   #userCount[hidden]{display:none} #userCount svg{width:18px;height:18px} #userCount b{color:var(--accent)}
   .tabs{display:flex;gap:4px;background:var(--muted);border-radius:10px;padding:4px;margin-bottom:12px}
   .tabs button{flex:1;border:none;background:transparent;min-height:40px}
-  .tabs button[aria-selected="true"]{background:var(--card);box-shadow:0 0 0 1px var(--border);font-weight:600}
+  .tabs button[aria-selected="true"],.tabs button[aria-pressed="true"]{background:var(--card);box-shadow:0 0 0 1px var(--border);font-weight:600}
   .hint{font-size:12.5px;color:var(--fg2);margin-top:8px}
   .status{font-size:13px;margin-top:8px;min-height:20px}
   .status.ok{color:var(--accent)} .status.err{color:var(--err)} .status.info{color:var(--fg2)}
@@ -292,6 +292,10 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     <div class="row">
       <div class="field w-grow"><label for="starFilter" data-i18n="star_filter"></label><input id="starFilter" type="search" data-i18n-ph="star_ph" autocomplete="off" style="font-family:var(--sans)"></div>
     </div>
+    <div class="tabs" role="group" id="starSort" style="margin-top:12px">
+      <button type="button" data-sort="name" data-i18n="sort_name"></button>
+      <button type="button" data-sort="mag" data-i18n="sort_mag"></button>
+    </div>
     <div class="row">
       <div class="field w-grow"><label for="body" data-i18n="choose_body"></label><select id="body"></select></div>
     </div>
@@ -374,7 +378,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     </details>
   </section>
 </main>
-<footer class="sign">© 2026 Khang Dang &middot; v1.2</footer>
+<footer class="sign">© 2026 Khang Dang &middot; v1.3</footer>
 <button id="updBar" data-i18n="upd" hidden></button>
 
 <script src="astro.js"></script>
@@ -393,7 +397,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
       zt_date: 'Ngày (giờ tàu)', zd: 'ZD (giờ)',
       zd_hint: 'Quy ước hàng hải: <b>UTC = ZT + ZD</b>. Tàu ở múi 105°E (Việt Nam) có ZD = −7; múi 75°W có ZD = +5.',
       now: 'Bây giờ',
-      h_body: '3 · Celestial body (Thiên thể)', star_filter: 'Tìm sao (tên / số / Bayer)', star_ph: 'vd: Sirius, 18, α CMa',
+      h_body: '3 · Celestial body (Thiên thể)', star_filter: 'Tìm sao (tên / Bayer)', star_ph: 'vd: Sirius, α CMa', sort_name: 'Sao A–Z', sort_mag: 'Sao sáng nhất trước',
       choose_body: 'Chọn thiên thể',
       h_brg: '4 · Observed bearing (Phương vị đo — tuỳ chọn)', brg_ph: 'vd 124.5',
       brg_hint: 'Nhập phương vị đọc trên la bàn (azimuth circle / pelorus) tại đúng thời điểm ở mục 2.',
@@ -457,7 +461,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
       zt_date: "Date (ship's time)", zd: 'ZD (hours)',
       zd_hint: 'Nautical convention: <b>UTC = ZT + ZD</b>. Zone 105°E has ZD = −7; zone 75°W has ZD = +5.',
       now: 'Now',
-      h_body: '3 · Celestial body', star_filter: 'Find star (name / number / Bayer)', star_ph: 'e.g. Sirius, 18, α CMa',
+      h_body: '3 · Celestial body', star_filter: 'Find star (name / Bayer)', star_ph: 'e.g. Sirius, α CMa', sort_name: 'Stars A–Z', sort_mag: 'Brightest first',
       choose_body: 'Select body',
       h_brg: '4 · Observed bearing (optional)', brg_ph: 'e.g. 124.5',
       brg_hint: 'Bearing read on the compass (azimuth circle / pelorus) at the exact time in section 2.',
@@ -542,7 +546,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
   /* ---------- Danh sách thiên thể ---------- */
   const GROUPS = ['sun', 'moon', 'planet', 'star'];
   function label(b) {
-    if (b.group === 'star') return `${b.no ? b.no + '. ' : '★ '}${b.name} (${b.vn}) · mag ${b.mag}`;
+    if (b.group === 'star') return `${b.name} (${b.vn}) · mag ${b.mag}`;
     return lang === 'vi' ? `${b.name} — ${b.vn}` : b.name;
   }
   // typing = true khi người dùng đang gõ ô tìm sao → chọn sao khớp đầu tiên; ngược lại giữ thiên thể đang chọn
@@ -556,7 +560,12 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     try { localStorage.setItem('recentStars', JSON.stringify(list)); } catch (e) {}
     fillBodies($('starFilter').value);
   }
+  // Thứ tự nhóm sao: 'name' = A–Z (mặc định), 'mag' = sáng nhất trước (mag nhỏ = sáng hơn)
+  function getSort() { try { return localStorage.getItem('starSort') === 'mag' ? 'mag' : 'name'; } catch (e) { return 'name'; } }
+  function setSort(s) { try { localStorage.setItem('starSort', s); } catch (e) {} fillBodies($('starFilter').value); }
   function fillBodies(filter, typing) {
+    const sort = getSort();
+    for (const btn of $('starSort').children) btn.setAttribute('aria-pressed', btn.dataset.sort === sort);
     const sel = $('body'), cur = sel.value, f = (filter || '').trim().toLowerCase();
     sel.innerHTML = '';
     const recent = f ? [] : getRecent().map(id => Astro.BODIES.find(b => b.id === id)).filter(Boolean);
@@ -567,14 +576,15 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     }
     for (const g of GROUPS) {
       const items = Astro.BODIES.filter(b => b.group === g && (!f || g !== 'star' ||
-        label(b).toLowerCase().includes(f) || String(b.no) === f));
+        `${b.name} ${b.vn}`.toLowerCase().includes(f)));
+      if (g === 'star') items.sort((a, b) => (sort === 'mag' ? a.mag - b.mag : 0) || a.name.localeCompare(b.name, 'en'));
       if (!items.length) continue;
       const og = document.createElement('optgroup'); og.label = t('g_' + g);
       for (const b of items) { const o = document.createElement('option'); o.value = b.id; o.textContent = label(b); og.appendChild(o); }
       sel.appendChild(og);
     }
-    const firstStar = f && typing && Astro.BODIES.find(b => b.group === 'star' && sel.querySelector(`option[value="${b.id}"]`));
-    if (firstStar) sel.value = firstStar.id;
+    const firstStar = f && typing && sel.querySelector('option[value^="star:"]'); // sao khớp đứng đầu danh sách
+    if (firstStar) sel.value = firstStar.value;
     else if (cur && sel.querySelector(`option[value="${cur}"]`)) sel.value = cur;
   }
 
@@ -1074,6 +1084,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
   $('starFilter').addEventListener('input', e => { fillBodies(e.target.value, true); render(); });
   // ghi lịch sử khi người dùng chọn hẳn: chọn trong danh sách, hoặc gõ tìm xong rời ô tìm
   $('body').addEventListener('change', e => addRecent(e.target.value));
+  $('starSort').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setSort(b.dataset.sort); });
   $('starFilter').addEventListener('change', () => addRecent($('body').value));
   $('tabUtc').addEventListener('click', () => setMode('utc'));
   $('tabZt').addEventListener('click', () => setMode('zt'));
@@ -1109,7 +1120,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
     // Có bản mới? So VERSION trong sw.js trên mạng với APP_VER của trang đang mở.
     // Kiểm tra lúc mở app, lúc quay lại app (từ nền) và lúc có mạng trở lại.
-    const APP_VER = 'azimuth-v28'; // luôn tăng cùng VERSION trong sw.js
+    const APP_VER = 'azimuth-v29'; // luôn tăng cùng VERSION trong sw.js
     const checkUpdate = async () => {
       if (!navigator.onLine || document.hidden) return;
       try {
