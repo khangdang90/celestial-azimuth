@@ -374,7 +374,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     </details>
   </section>
 </main>
-<footer class="sign">© 2026 Khang Dang</footer>
+<footer class="sign">© 2026 Khang Dang &middot; v1.0</footer>
 <button id="updBar" data-i18n="upd" hidden></button>
 
 <script src="astro.js"></script>
@@ -1109,7 +1109,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
     // Có bản mới? So VERSION trong sw.js trên mạng với APP_VER của trang đang mở.
     // Kiểm tra lúc mở app, lúc quay lại app (từ nền) và lúc có mạng trở lại.
-    const APP_VER = 'azimuth-v25'; // luôn tăng cùng VERSION trong sw.js
+    const APP_VER = 'azimuth-v26'; // luôn tăng cùng VERSION trong sw.js
     const checkUpdate = async () => {
       if (!navigator.onLine || document.hidden) return;
       try {
