@@ -25,7 +25,7 @@
   }
   *{box-sizing:border-box}
   :root{color-scheme:dark} /* icon lịch, thanh cuộn, thanh trượt của trình duyệt theo nền tối */
-  body.night input::-webkit-calendar-picker-indicator{filter:sepia(1) saturate(20) hue-rotate(-50deg) brightness(.6)}
+  body.night input::-webkit-calendar-picker-indicator,body.night input::-webkit-search-cancel-button{filter:sepia(1) saturate(20) hue-rotate(-50deg) brightness(.6)}
   html{-webkit-text-size-adjust:100%}
   body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 var(--sans);
        padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
@@ -73,20 +73,32 @@
   .w-grow select,.w-grow input{width:100%;max-width:100%}
   button{cursor:pointer;transition:background .15s,border-color .15s}
   button:hover{border-color:var(--fg2)}
+  button:active,#userCount:active,summary:active{opacity:.65;transform:scale(.97)} /* báo đã nhận cú chạm */
   button.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);font-weight:600}
   button.icon{display:inline-flex;align-items:center;gap:6px}
   button svg{width:18px;height:18px;flex:none}
+  #nightBtn{min-width:44px;justify-content:center}
   #langBtn{font-weight:700;min-width:48px;font-family:var(--mono)}
   #userCount{display:flex;align-items:center;gap:4px;min-height:44px;text-decoration:none;color:var(--fg2);font-family:var(--mono);font-size:14px;white-space:nowrap}
   #userCount[hidden]{display:none} #userCount svg{width:18px;height:18px} #userCount b{color:var(--accent)}
   .tabs{display:flex;gap:4px;background:var(--muted);border-radius:10px;padding:4px;margin-bottom:12px}
-  .tabs button{flex:1;border:none;background:transparent;min-height:40px}
+  .tabs button{flex:1;border:none;background:transparent}
   .tabs button[aria-selected="true"],.tabs button[aria-pressed="true"]{background:var(--card);box-shadow:0 0 0 1px var(--border);font-weight:600}
   .hint{font-size:12.5px;color:var(--fg2);margin-top:8px}
   .status{font-size:13px;margin-top:8px;min-height:20px}
   #gpsStatus:empty{min-height:0;margin:0}
   .status.ok{color:var(--accent)} .status.err{color:var(--err)} .status.info{color:var(--fg2)}
   .utcline{font-family:var(--mono);font-size:14px;margin-top:10px;color:var(--fg)}
+  /* Gợi ý khi tìm thiên thể — phỏng theo Lucian UX/UI Prompt #429 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#429 */
+  .suggest{position:relative}
+  #starList{position:absolute;z-index:4;left:0;right:0;top:100%;margin-top:6px;padding:6px;border-radius:12px;background:var(--card);border:1px solid var(--border);box-shadow:0 18px 40px rgba(0,0,0,.7);
+    opacity:0;visibility:hidden;transform:translateY(-6px);transition:opacity .16s,transform .2s,visibility 0s linear .2s}
+  #starList.open{opacity:1;visibility:visible;transform:none;transition:opacity .16s,transform .2s}
+  #starList div{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;padding:0 10px;border-radius:8px;cursor:pointer;color:var(--fg)}
+  #starList div[aria-selected="true"]{background:var(--muted);box-shadow:inset 3px 0 0 var(--accent)}
+  #starList div:active{opacity:.65}
+  #starList small{font-size:13px;color:var(--fg2);white-space:nowrap}
+  #starList mark{background:none;color:var(--accent);font-weight:700}
   /* Kết quả */
   .big{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
   .kpi{background:var(--muted);border-radius:10px;padding:12px}
@@ -192,7 +204,7 @@ async function showUserCount() {
     const a = JSON.parse(localStorage.getItem('auth') || 'null');
     if (!a || !a.email || await sha256(a.email) !== OWNER) return;
     const el = document.getElementById('userCount');
-    const put = n => { el.querySelector('b').textContent = n; el.title = gateT() === GATE_TXT.vi ? 'Số người đã đăng nhập — bấm để mở Google Sheet' : 'Signed-in users — open Google Sheet'; el.hidden = false; };
+    const put = n => { el.querySelector('b').textContent = n; el.title = gateT() === GATE_TXT.vi ? 'Số người đã đăng nhập — bấm để mở Google Sheet' : 'Signed-in users — open Google Sheet'; el.setAttribute('aria-label', `${n} · ${el.title}`); el.hidden = false; };
     const last = localStorage.getItem('userCount'); if (last) put(last);
     if (!LOG_URL || !navigator.onLine) return;
     const r = await (await fetch(LOG_URL, { cache: 'no-store' })).json();
@@ -298,7 +310,8 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
   <section class="card" aria-labelledby="h-body">
     <h2 id="h-body" data-i18n="h_body"></h2>
     <div class="row">
-      <div class="field w-grow"><label for="starFilter" data-i18n="star_filter"></label><input id="starFilter" type="search" data-i18n-ph="star_ph" autocomplete="off" style="font-family:var(--sans)"></div>
+      <div class="field w-grow suggest"><label for="starFilter" data-i18n="star_filter"></label><input id="starFilter" type="search" data-i18n-ph="star_ph" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="starList" style="font-family:var(--sans)">
+        <div id="starList" role="listbox" aria-labelledby="h-body"></div></div>
     </div>
     <div id="starMsg" class="hint" role="status" hidden></div>
     <div class="tabs" role="group" id="starSort" style="margin-top:12px">
@@ -387,10 +400,10 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     </details>
   </section>
 </main>
-<footer class="sign">© 2026 Khang Dang &middot; v1.5</footer>
+<footer class="sign">© 2026 Khang Dang &middot; v1.6</footer>
 <button id="updBar" data-i18n="upd" hidden></button>
 
-<script src="astro.js?v=31"></script><!-- ?v= luôn cùng số với VERSION trong sw.js -->
+<script src="astro.js?v=32"></script><!-- ?v= luôn cùng số với VERSION trong sw.js -->
 <script>
 (function () {
   'use strict';
@@ -610,10 +623,40 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
       sel.appendChild(og);
     }
     if (f && typing) { // chọn thiên thể có tên bắt đầu bằng chữ đang gõ, không có thì lấy cái khớp đầu tiên
-      const found = [...sel.options].map(o => Astro.BODIES.find(b => b.id === o.value)).filter(hit);
-      sel.value = (found.find(b => [b.name, b.vn].some(s => fold(s).startsWith(q))) || found[0]).id;
-    }
-    else if (cur && sel.querySelector(`option[value="${cur}"]`)) sel.value = cur;
+      const starts = b => fold(b.name).startsWith(q) ? 2 : +fold(b.vn).startsWith(q); // tên khớp trước, Bayer sau: "al" ra Aldebaran trước α Eri
+      const found = [...sel.options].map(o => Astro.BODIES.find(b => b.id === o.value)).filter(hit).sort((a, b) => starts(b) - starts(a));
+      sel.value = found[0].id;
+      showList(found.slice(0, 5), q);
+    } else if (typing) closeList();
+    if (!(f && typing) && cur && sel.querySelector(`option[value="${cur}"]`)) sel.value = cur;
+  }
+
+  // Danh sách gợi ý dưới ô tìm: dòng sáng = thiên thể đang được tính; chạm hoặc Enter để chốt
+  let sugg = [];
+  function hl(s, q) { // tô chữ khớp trên tên gốc, dù người dùng gõ không dấu hoặc "alpha" thay cho "α"
+    const at = []; [...s].forEach((c, i) => { for (const _ of fold(c)) at.push(i); });
+    const i = fold(s).indexOf(q); if (i < 0) return s;
+    const c = [...s], a = at[i], b = at[i + q.length - 1] + 1;
+    return c.slice(0, a).join('') + '<mark>' + c.slice(a, b).join('') + '</mark>' + c.slice(b).join('');
+  }
+  function showList(list, q) {
+    sugg = list;
+    $('starList').innerHTML = list.map(b => `<div role="option" id="sg-${b.id}" data-id="${b.id}"><span>${hl(b.name, q)}</span><small>${hl(b.vn, q)}${b.group === 'star' ? ' · mag ' + b.mag : ''}</small></div>`).join('');
+    $('starList').classList.add('open'); $('starFilter').setAttribute('aria-expanded', 'true');
+    markList();
+  }
+  function markList() {
+    const id = $('body').value;
+    for (const o of $('starList').children) o.setAttribute('aria-selected', o.dataset.id === id);
+    $('starFilter').setAttribute('aria-activedescendant', 'sg-' + id);
+  }
+  function closeList() {
+    sugg = []; $('starList').classList.remove('open');
+    $('starFilter').setAttribute('aria-expanded', 'false'); $('starFilter').removeAttribute('aria-activedescendant');
+  }
+  function pickBody(id) { // chốt: xoá chữ tìm để danh sách bên dưới đủ lại, ẩn bàn phím
+    $('body').value = id; $('starFilter').value = '';
+    closeList(); fillBodies(''); addRecent(id); render(); $('starFilter').blur();
   }
 
   /* ---------- Đọc dữ liệu nhập ---------- */
@@ -1151,6 +1194,20 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
   // ghi lịch sử khi người dùng chọn hẳn: chọn trong danh sách, hoặc gõ tìm xong rời ô tìm
   $('body').addEventListener('change', e => addRecent(e.target.value));
   $('starSort').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setSort(b.dataset.sort); });
+  $('starFilter').addEventListener('keydown', e => {
+    if (!sugg.length || e.isComposing) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      const i = sugg.findIndex(b => b.id === $('body').value), n = sugg.length;
+      $('body').value = sugg[(i + (e.key === 'ArrowDown' ? 1 : -1) + n) % n].id; markList(); render();
+    } else if (e.key === 'Enter') pickBody($('body').value);
+    else if (e.key === 'Escape') closeList();
+    else return;
+    e.preventDefault();
+  });
+  $('starFilter').addEventListener('blur', closeList);
+  $('starList').addEventListener('mousedown', e => e.preventDefault()); // giữ con trỏ trong ô tìm để cú chạm không làm đóng danh sách trước
+  $('starList').addEventListener('click', e => { const o = e.target.closest('[data-id]'); if (o) pickBody(o.dataset.id); });
+  document.addEventListener('touchstart', () => {}, { passive: true }); // iPhone chỉ hiện trạng thái :active khi trang có nghe touchstart
   $('starFilter').addEventListener('change', e => { if (e.target.value.trim() && $('starMsg').hidden) addRecent($('body').value); });
   // gõ xong giờ hợp lệ ("190530") → viết lại thành 19:05:30 cho dễ soát
   ['utcTime', 'ztTime'].forEach(id => $(id).addEventListener('change', e => { const v = parseTime(e.target.value.trim()); if (v) e.target.value = v.map(x => pad(x)).join(':'); }));
@@ -1188,7 +1245,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
     // Có bản mới? So VERSION trong sw.js trên mạng với APP_VER của trang đang mở.
     // Kiểm tra lúc mở app, lúc quay lại app (từ nền) và lúc có mạng trở lại.
-    const APP_VER = 'azimuth-v31'; // luôn tăng cùng VERSION trong sw.js và astro.js?v=
+    const APP_VER = 'azimuth-v32'; // luôn tăng cùng VERSION trong sw.js và astro.js?v=
     const checkUpdate = async () => {
       if (!navigator.onLine || document.hidden) return;
       try {
