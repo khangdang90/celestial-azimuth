@@ -20,10 +20,12 @@
   /* Night mode: chỉ màu đỏ — giữ thị lực ban đêm trên buồng lái */
   body.night{
     --bg:#000; --card:#0a0000; --muted:#160000; --border:#4a0d0d;
-    --fg:#ff4d4d; --fg2:#b33a3a; --accent:#ff3030; --accent-fg:#000;
+    --fg:#ff4d4d; --fg2:#d24848; --accent:#ff3030; --accent-fg:#000;
     --warn:#ff6a3d; --err:#ff2020; --east:#ff4d4d; --west:#ff4d4d; --ring:#ff4d4d;
   }
   *{box-sizing:border-box}
+  :root{color-scheme:dark} /* icon lịch, thanh cuộn, thanh trượt của trình duyệt theo nền tối */
+  body.night input::-webkit-calendar-picker-indicator{filter:sepia(1) saturate(20) hue-rotate(-50deg) brightness(.6)}
   html{-webkit-text-size-adjust:100%}
   body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 var(--sans);
        padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
@@ -56,7 +58,7 @@
   header h1{font-size:18px;margin:0;flex:1;font-weight:600;letter-spacing:.2px;min-width:0}
   header h1 small{display:block;font-size:12px;color:var(--fg2);font-weight:400}
   main{max-width:1100px;margin:0 auto;padding:16px;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
-  @media (min-width:900px){ main{grid-template-columns:minmax(0,1fr) minmax(0,1fr)} #resultCard{grid-row:span 4} }
+  @media (min-width:900px){ main{grid-template-columns:minmax(0,1fr) minmax(0,1fr)} main{align-items:start} #resultCard{grid-column:2;grid-row:1/span 4} }
   section.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px}
   .card h2{font-size:14px;text-transform:uppercase;letter-spacing:.8px;color:var(--fg2);margin:0 0 12px;font-weight:600}
   label{display:block;font-size:13px;color:var(--fg2);margin-bottom:4px}
@@ -82,6 +84,7 @@
   .tabs button[aria-selected="true"],.tabs button[aria-pressed="true"]{background:var(--card);box-shadow:0 0 0 1px var(--border);font-weight:600}
   .hint{font-size:12.5px;color:var(--fg2);margin-top:8px}
   .status{font-size:13px;margin-top:8px;min-height:20px}
+  #gpsStatus:empty{min-height:0;margin:0}
   .status.ok{color:var(--accent)} .status.err{color:var(--err)} .status.info{color:var(--fg2)}
   .utcline{font-family:var(--mono);font-size:14px;margin-top:10px;color:var(--fg)}
   /* Kết quả */
@@ -116,7 +119,7 @@
   #sky.zoomed,#sky.sphere{touch-action:none}
   #sky.sphere{border-radius:12px}
   .seg button[data-mode]{font-family:var(--sans);min-width:110px}
-  .seg{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}
+  .seg{display:flex;gap:4px;flex-wrap:wrap;justify-content:center;align-items:center}
   .seg button{min-width:48px;font-family:var(--mono)}
   .seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);font-weight:700}
   .slider-row{width:100%;max-width:640px}
@@ -143,6 +146,7 @@
   <p id="gateText"></p>
   <div id="gateBtn"></div>
   <div id="gateMsg" role="status"></div>
+  <button id="gateRetry" hidden></button>
 </div></div>
 <script>
 /* ---------- Đăng nhập Google lần đầu (khóa mềm) ----------
@@ -153,9 +157,9 @@ const ALLOW = [];
 const LOG_URL = 'https://script.google.com/macros/s/AKfycbwX35QBxPYvCPTdLlG5R9KK3W66C6ieD4B8dGwE9Mk2BHUThLwqsAjwaZB2HagZX8Sn/exec'; // Web app URL của Apps Script ghi danh sách người đăng nhập vào Google Sheet; rỗng = không ghi
 const GATE_TXT = {
   en: { text: 'Sign in with your Google account once. After that the app works offline. Your email and name are recorded so the app owner knows who uses it.',
-        offline: 'Internet is needed for the first sign-in.', denied: e => `${e} is not allowed to use this app.`, fail: 'Sign-in failed. Please try again.' },
+        offline: 'Internet is needed for the first sign-in.', noload: 'Could not load Google sign-in. Check the connection and try again.', retry: 'Try again', denied: e => `${e} is not allowed to use this app.`, fail: 'Sign-in failed. Please try again.' },
   vi: { text: 'Đăng nhập bằng tài khoản Google một lần. Sau đó app dùng được offline. Email và tên của bạn được ghi lại để chủ app biết ai đang dùng.',
-        offline: 'Lần đăng nhập đầu tiên cần có mạng.', denied: e => `${e} chưa được phép dùng app này.`, fail: 'Đăng nhập không thành công. Thử lại.' }
+        offline: 'Lần đăng nhập đầu tiên cần có mạng.', noload: 'Không tải được trang đăng nhập Google. Kiểm tra mạng rồi thử lại.', retry: 'Thử lại', denied: e => `${e} chưa được phép dùng app này.`, fail: 'Đăng nhập không thành công. Thử lại.' }
 };
 const gateT = () => GATE_TXT[(() => { try { return localStorage.getItem('lang'); } catch (e) {} })() === 'vi' ? 'vi' : 'en'];
 function gateMsg(s, err) { const m = document.getElementById('gateMsg'); m.textContent = s || ''; m.className = err ? 'err' : ''; }
@@ -197,6 +201,9 @@ async function showUserCount() {
 }
 addEventListener('DOMContentLoaded', showUserCount);
 function gateLoad() {
+  const retry = document.getElementById('gateRetry');
+  retry.textContent = gateT().retry; retry.onclick = gateLoad;
+  retry.hidden = navigator.onLine;
   if (!navigator.onLine) return gateMsg(gateT().offline, true);
   gateMsg('');
   const s = document.createElement('script');
@@ -205,7 +212,7 @@ function gateLoad() {
     google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: gateCredential });
     google.accounts.id.renderButton(document.getElementById('gateBtn'), { theme: 'filled_black', size: 'large', shape: 'pill', text: 'signin_with', locale: gateT() === GATE_TXT.vi ? 'vi' : 'en' });
   };
-  s.onerror = () => gateMsg(gateT().offline, true);
+  s.onerror = () => { s.remove(); gateMsg(gateT().noload, true); retry.hidden = false; };
   document.head.appendChild(s);
 }
 if (GOOGLE_CLIENT_ID && !gateAuthed()) {
@@ -239,12 +246,12 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     <h2 id="h-pos" data-i18n="h_pos"></h2>
     <div class="row">
       <div class="field"><label for="latD">Latitude °</label><input id="latD" class="w-deg" type="number" inputmode="numeric" min="0" max="90" value="10"></div>
-      <div class="field"><label for="latM" data-i18n="min"></label><input id="latM" class="w-min" type="number" inputmode="decimal" min="0" max="59.99" step="0.1" value="45.0"></div>
+      <div class="field"><label for="latM" data-i18n="min"></label><input id="latM" aria-label="Latitude ′" class="w-min" type="number" inputmode="decimal" min="0" max="59.99" step="0.1" value="45.0"></div>
       <div class="field"><label for="latH">N/S</label><select id="latH" class="w-hem"><option>N</option><option>S</option></select></div>
     </div>
     <div class="row">
       <div class="field"><label for="lonD">Longitude °</label><input id="lonD" class="w-deg" type="number" inputmode="numeric" min="0" max="180" value="106"></div>
-      <div class="field"><label for="lonM" data-i18n="min"></label><input id="lonM" class="w-min" type="number" inputmode="decimal" min="0" max="59.99" step="0.1" value="42.0"></div>
+      <div class="field"><label for="lonM" data-i18n="min"></label><input id="lonM" aria-label="Longitude ′" class="w-min" type="number" inputmode="decimal" min="0" max="59.99" step="0.1" value="42.0"></div>
       <div class="field"><label for="lonH">E/W</label><select id="lonH" class="w-hem"><option>E</option><option>W</option></select></div>
     </div>
     <div class="row">
@@ -265,13 +272,13 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     </div>
     <div id="paneUtc" role="tabpanel" aria-labelledby="tabUtc">
       <div class="row">
-        <div class="field"><label for="utcDate" data-i18n="utc_date"></label><input id="utcDate" type="date"></div>
+        <div class="field"><label for="utcDate" data-i18n="utc_date"></label><input id="utcDate" type="date" min="1950-01-01" max="2100-12-31"></div>
         <div class="field"><label for="utcTime" data-i18n="utc_time"></label><input id="utcTime" class="w-min" type="text" inputmode="numeric" placeholder="hh:mm:ss" autocomplete="off" style="width:120px"></div>
       </div>
     </div>
     <div id="paneZt" role="tabpanel" aria-labelledby="tabZt" hidden>
       <div class="row">
-        <div class="field"><label for="ztDate" data-i18n="zt_date"></label><input id="ztDate" type="date"></div>
+        <div class="field"><label for="ztDate" data-i18n="zt_date"></label><input id="ztDate" type="date" min="1950-01-01" max="2100-12-31"></div>
         <div class="field"><label for="ztTime">Zone Time</label><input id="ztTime" class="w-min" type="text" inputmode="numeric" placeholder="hh:mm:ss" autocomplete="off" style="width:120px"></div>
         <div class="field"><label for="zd" data-i18n="zd"></label><input id="zd" class="w-deg" type="number" inputmode="decimal" min="-14" max="12" step="0.5" value="-7"></div>
       </div>
@@ -293,6 +300,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     <div class="row">
       <div class="field w-grow"><label for="starFilter" data-i18n="star_filter"></label><input id="starFilter" type="search" data-i18n-ph="star_ph" autocomplete="off" style="font-family:var(--sans)"></div>
     </div>
+    <div id="starMsg" class="hint" role="status" hidden></div>
     <div class="tabs" role="group" id="starSort" style="margin-top:12px">
       <button type="button" data-sort="name" data-i18n="sort_name"></button>
       <button type="button" data-sort="mag" data-i18n="sort_mag"></button>
@@ -306,7 +314,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
   <section class="card" aria-labelledby="h-brg">
     <h2 id="h-brg" data-i18n="h_brg"></h2>
     <div class="row">
-      <div class="field"><label for="brg">Gyro / Compass bearing °</label><input id="brg" class="w-min" type="number" inputmode="decimal" min="0" max="360" step="0.1" data-i18n-ph="brg_ph"></div>
+      <div class="field"><label for="brg">Gyro / Compass bearing °</label><input id="brg" style="width:130px" type="number" inputmode="decimal" min="0" max="360" step="0.1" data-i18n-ph="brg_ph"></div>
     </div>
     <div class="hint" data-i18n="brg_hint"></div>
   </section>
@@ -379,10 +387,10 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     </details>
   </section>
 </main>
-<footer class="sign">© 2026 Khang Dang &middot; v1.4</footer>
+<footer class="sign">© 2026 Khang Dang &middot; v1.5</footer>
 <button id="updBar" data-i18n="upd" hidden></button>
 
-<script src="astro.js?v=30"></script><!-- sửa astro.js thì tăng ?v= để trình duyệt không dùng bản cũ -->
+<script src="astro.js?v=31"></script><!-- ?v= luôn cùng số với VERSION trong sw.js -->
 <script>
 (function () {
   'use strict';
@@ -398,26 +406,30 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
       zt_date: 'Ngày (giờ tàu)', zd: 'ZD (giờ)',
       zd_hint: 'Quy ước hàng hải: <b>UTC = ZT + ZD</b>. Tàu ở múi 105°E (Việt Nam) có ZD = −7; múi 75°W có ZD = +5.',
       now: 'Bây giờ',
-      h_body: '3 · Celestial body (Thiên thể)', star_filter: 'Tìm sao (tên / Bayer)', star_ph: 'vd: Sirius, α CMa', sun_rise: 'Mặt Trời mọc', sun_set: 'lặn', sun_up: 'Mặt Trời không lặn cả ngày', sun_down: 'Mặt Trời không mọc cả ngày', sun_zt: 'giờ tàu', sort_name: 'Sao A–Z', sort_mag: 'Sao sáng nhất',
+      h_body: '3 · Celestial body (Thiên thể)', star_filter: 'Tìm thiên thể (tên / Bayer)', star_ph: 'vd: Sirius, alpha CMa, Venus', star_none: n => `Không tìm thấy — vẫn đang chọn ${n}.`, sun_rise: 'Mặt Trời mọc', sun_set: 'lặn', sun_up: 'Mặt Trời không lặn cả ngày', sun_down: 'Mặt Trời không mọc cả ngày', sun_zt: 'giờ tàu', sort_name: 'Sao A–Z', sort_mag: 'Sao sáng nhất',
       choose_body: 'Chọn thiên thể',
       h_brg: '4 · Observed bearing (Phương vị đo — tuỳ chọn)', brg_ph: 'vd 124.5',
       brg_hint: 'Nhập phương vị đọc trên la bàn (azimuth circle / pelorus) tại đúng thời điểm ở mục 2.',
       h_res: 'Kết quả',
       note: 'Zn = True Azimuth (phương vị thật), Hc = Computed altitude (độ cao tính toán, tâm thiên thể, chưa hiệu chỉnh khúc xạ). ' +
         'Error = Zn − Bearing; dương = <b>E</b> (la bàn chỉ thấp), âm = <b>W</b> (la bàn chỉ cao). ' +
-        'Độ chính xác so với JPL Horizons ≈ 0.01° (thử 2026–2028). ΔT giả định 69 s. ' +
+        'So với USNO và JPL Horizons, Zn lệch tối đa khoảng 0.03° (thử 2026–2030). ΔT giả định 69 s. ' +
         'Đây là công cụ hỗ trợ — vẫn đối chiếu Nautical Almanac theo SMS của tàu.',
-      upd: 'Có bản mới — bấm để cập nhật',
+      upd: 'Có bản mới — bấm để cập nhật', updating: 'Đang cập nhật…',
       g_recent: 'Sao đã chọn gần đây', g_sun: 'Mặt Trời', g_moon: 'Mặt Trăng', g_planet: 'Hành tinh (Planets)', g_star: 'Sao định vị (Navigational stars)',
-      e_pos: 'Nhập đủ vĩ độ / kinh độ.', e_min: 'Phút phải trong khoảng 0 – 59.9.', e_range: 'Vĩ độ ≤ 90°, kinh độ ≤ 180°.',
+      e_pos: 'Nhập đủ vĩ độ / kinh độ bằng số, dùng dấu chấm (vd 45.5).', e_min: 'Phút phải trong khoảng 0 – 59.9.', e_range: 'Vĩ độ 0 – 90°, kinh độ 0 – 180°. Không nhập dấu âm, hãy chọn N/S, E/W.',
+      e_dec: 'Ô độ đã có số lẻ thì để ô phút trống hoặc 0 (vd 10.75° = 10°45′).', e_year: 'Năm phải trong khoảng 1950 – 2100.',
+      pos_demo: 'Đây là vị trí mẫu — hãy nhập vị trí tàu.', pos_last: 'Vị trí của lần dùng trước — kiểm tra lại trước khi tính.',
+      w_zd: (z, x) => `ZD ${z} không khớp kinh độ tàu (ZD ở đây khoảng ${x}). Kiểm tra dấu: kinh độ Đông có ZD âm, kinh độ Tây có ZD dương.`,
       e_dt: 'Nhập ngày và giờ.', e_time: 'Giờ không hợp lệ — nhập dạng 24h hh:mm:ss (vd 19:05:30 hoặc 190530).',
       e_zd: 'ZD không hợp lệ (−14 … +12).',
-      err_title: 'Compass Error (Sai số la bàn) = Zn − Bearing', brg_range: 'Bearing phải trong 0 – 360°',
+      err_title: 'Compass Error (Sai số la bàn) = Zn − Bearing', brg_range: 'Bearing phải là số trong 0 – 360°, dùng dấu chấm (vd 124.5)',
       low: 'la bàn chỉ thấp', high: 'la bàn chỉ cao', negl: 'không đáng kể',
       t_gha: 'GHA (Greenwich Hour Angle)', t_dec: 'Dec (Xích vĩ)', t_lha: 'LHA (Local Hour Angle)',
       t_sha: 'SHA (Sidereal Hour Angle)', t_aries: 'GHA Aries ♈', t_hp: 'HP (Horizontal Parallax)',
       t_hcgeo: 'Hc địa tâm (chưa parallax)', t_sd: 'SD (Bán kính biểu kiến)', t_pos: 'Vị trí', t_utc: 'UTC',
       w_below: hc => `Thiên thể đang <b>dưới chân trời</b> (Hc ${hc}) — không quan sát được.`,
+      w_near: hc => `Thiên thể sát chân trời (Hc ${hc}). Khúc xạ nâng ảnh lên khoảng 0.5° nên vẫn có thể nhìn thấy.`,
       w_high: 'Hc > 30°: phương vị đo kém chính xác (khó ngắm, ảnh hưởng nghiêng tàu). Nên chọn thiên thể thấp hơn.',
       w_big: 'Sai số > 5° — kiểm tra lại: đúng thiên thể? đúng giờ UTC/ZD? đúng vị trí?',
       w_moon: 'Hc của Mặt Trăng đã hiệu chỉnh parallax (tâm Trăng, tại mặt đất).',
@@ -462,26 +474,30 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
       zt_date: "Date (ship's time)", zd: 'ZD (hours)',
       zd_hint: 'Nautical convention: <b>UTC = ZT + ZD</b>. Zone 105°E has ZD = −7; zone 75°W has ZD = +5.',
       now: 'Now',
-      h_body: '3 · Celestial body', star_filter: 'Find star (name / Bayer)', star_ph: 'e.g. Sirius, α CMa', sun_rise: 'Sunrise', sun_set: 'sunset', sun_up: 'Sun above horizon all day', sun_down: 'Sun below horizon all day', sun_zt: 'ship’s time', sort_name: 'Stars A–Z', sort_mag: 'Brightest first',
+      h_body: '3 · Celestial body', star_filter: 'Find body (name / Bayer)', star_ph: 'e.g. Sirius, alpha CMa, Venus', star_none: n => `Not found — still using ${n}.`, sun_rise: 'Sunrise', sun_set: 'sunset', sun_up: 'Sun above horizon all day', sun_down: 'Sun below horizon all day', sun_zt: 'ship’s time', sort_name: 'Stars A–Z', sort_mag: 'Brightest first',
       choose_body: 'Select body',
       h_brg: '4 · Observed bearing (optional)', brg_ph: 'e.g. 124.5',
       brg_hint: 'Bearing read on the compass (azimuth circle / pelorus) at the exact time in section 2.',
       h_res: 'Result',
       note: 'Zn = True Azimuth, Hc = Computed altitude (centre of body, no refraction). ' +
         'Error = Zn − Bearing; positive = <b>E</b> (compass reads low), negative = <b>W</b> (compass reads high). ' +
-        'Accuracy vs JPL Horizons ≈ 0.01° (tested 2026–2028). ΔT assumed 69 s. ' +
+        'Against USNO and JPL Horizons, Zn differs by at most about 0.03° (tested 2026–2030). ΔT assumed 69 s. ' +
         "Aid only — always cross-check with the Nautical Almanac per the ship's SMS.",
-      upd: 'New version available — tap to update',
+      upd: 'New version available — tap to update', updating: 'Updating…',
       g_recent: 'Recently selected', g_sun: 'Sun', g_moon: 'Moon', g_planet: 'Planets', g_star: 'Navigational stars',
-      e_pos: 'Enter latitude / longitude.', e_min: 'Minutes must be 0 – 59.9.', e_range: 'Latitude ≤ 90°, longitude ≤ 180°.',
+      e_pos: 'Enter latitude / longitude as numbers, with a decimal point (e.g. 45.5).', e_min: 'Minutes must be 0 – 59.9.', e_range: 'Latitude 0 – 90°, longitude 0 – 180°. No minus sign: choose N/S, E/W.',
+      e_dec: 'Degrees already have decimals: leave minutes empty or 0 (e.g. 10.75° = 10°45′).', e_year: 'Year must be 1950 – 2100.',
+      pos_demo: 'This is a sample position — enter the ship’s position.', pos_last: 'Position from last time — check it before use.',
+      w_zd: (z, x) => `ZD ${z} does not match the longitude (expected about ${x}). Check the sign: East longitude has negative ZD, West has positive.`,
       e_dt: 'Enter date and time.', e_time: 'Invalid time — use 24h hh:mm:ss (e.g. 19:05:30 or 190530).',
       e_zd: 'Invalid ZD (−14 … +12).',
-      err_title: 'Compass Error = Zn − Bearing', brg_range: 'Bearing must be 0 – 360°',
+      err_title: 'Compass Error = Zn − Bearing', brg_range: 'Bearing must be a number 0 – 360°, with a decimal point (e.g. 124.5)',
       low: 'compass reads low', high: 'compass reads high', negl: 'negligible',
       t_gha: 'GHA (Greenwich Hour Angle)', t_dec: 'Dec (Declination)', t_lha: 'LHA (Local Hour Angle)',
       t_sha: 'SHA (Sidereal Hour Angle)', t_aries: 'GHA Aries ♈', t_hp: 'HP (Horizontal Parallax)',
       t_hcgeo: 'Geocentric Hc (no parallax)', t_sd: 'SD (Semi-diameter)', t_pos: 'Position', t_utc: 'UTC',
       w_below: hc => `Body is <b>below the horizon</b> (Hc ${hc}) — not observable.`,
+      w_near: hc => `Body is on the horizon (Hc ${hc}). Refraction lifts it by about 0.5°, so it may still be visible.`,
       w_high: 'Hc > 30°: observed bearing is less accurate (hard to sight, affected by ship tilt). Prefer a lower body.',
       w_big: 'Error > 5° — check: correct body? correct UTC/ZD? correct position?',
       w_moon: "Moon's Hc is corrected for parallax (centre of Moon, observer on Earth's surface).",
@@ -531,6 +547,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     $('langBtn').textContent = t('lang_next'); $('langBtn').title = t('lang_title');
     $('nightBtn').title = t('night_title');
     fillBodies($('starFilter').value);
+    setGpsStatus('info', posNote ? t(posNote) : '');
     render();
   }
 
@@ -539,8 +556,11 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     const s = x < 0 ? '-' : ''; x = Math.abs(x);
     let d = Math.floor(x), m = +((x - d) * 60).toFixed(digits);
     if (m >= 60) { d += 1; m = 0; }
-    return `${s}${d}°${m.toFixed(digits).padStart(digits + 3, '0')}′`;
+    if (d === 360) d = 0; // 359°59.98′ làm tròn → 0°00.0′ như Nautical Almanac
+    return `${d || m ? s : ''}${d}°${m.toFixed(digits).padStart(digits + 3, '0')}′`;
   }
+  const deg1 = x => { const s = x.toFixed(1); return s === '-0.0' ? '0.0' : s; };
+  const zn1 = x => { const s = x.toFixed(1); return (s === '360.0' ? '0.0' : s).padStart(5, '0'); }; // phương vị viết đủ 3 chữ số: 008.2
   const decNS = x => `${x >= 0 ? 'N' : 'S'} ${dm(Math.abs(x))}`;
   const fmtHMS = d => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`;
 
@@ -553,7 +573,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
   // typing = true khi người dùng đang gõ ô tìm sao → chọn sao khớp đầu tiên; ngược lại giữ thiên thể đang chọn
   // Lịch sử sao đã chọn (mới nhất trước, tối đa 5) → hiện nhóm "Gần đây" trên đầu danh sách
   const RECENT_MAX = 5;
-  function getRecent() { try { return JSON.parse(localStorage.getItem('recentStars') || '[]'); } catch (e) { return []; } }
+  function getRecent() { try { const a = JSON.parse(localStorage.getItem('recentStars')); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
   function addRecent(id) {
     const b = Astro.BODIES.find(x => x.id === id);
     if (!b || b.group !== 'star') return;
@@ -564,10 +584,16 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
   // Thứ tự nhóm sao: 'name' = A–Z (mặc định), 'mag' = sáng nhất trước (mag nhỏ = sáng hơn)
   function getSort() { try { return localStorage.getItem('starSort') === 'mag' ? 'mag' : 'name'; } catch (e) { return 'name'; } }
   function setSort(s) { try { localStorage.setItem('starSort', s); } catch (e) {} fillBodies($('starFilter').value); }
+  // So chữ khi tìm: bỏ dấu, dấu cách, dấu nháy; chữ Hy Lạp → tên ("α CMa" = "alpha cma", "Al Na’ir" = "alnair")
+  const GREEK = { α: 'alpha', β: 'beta', γ: 'gamma', δ: 'delta', ε: 'epsilon', ζ: 'zeta', η: 'eta', θ: 'theta', ι: 'iota', κ: 'kappa', λ: 'lambda', σ: 'sigma' };
+  const fold = s => s.toLowerCase().replace(/[α-ω]/g, c => GREEK[c] || c).normalize('NFD').replace(/đ/g, 'd').replace(/[^a-z0-9]/g, '');
   function fillBodies(filter, typing) {
     const sort = getSort();
     for (const btn of $('starSort').children) btn.setAttribute('aria-pressed', btn.dataset.sort === sort);
-    const sel = $('body'), cur = sel.value, f = (filter || '').trim().toLowerCase();
+    const sel = $('body'), cur = sel.value, q = fold(filter || ''), hit = b => [b.name, b.vn].some(s => fold(s).includes(q));
+    const f = q && Astro.BODIES.some(hit); // không khớp gì → hiện đủ danh sách, giữ nguyên thiên thể đang chọn
+    $('starMsg').hidden = !q || f;
+    if (q && !f) $('starMsg').textContent = t('star_none')((Astro.BODIES.find(b => b.id === cur) || {}).name);
     sel.innerHTML = '';
     const recent = f ? [] : getRecent().map(id => Astro.BODIES.find(b => b.id === id)).filter(Boolean);
     if (recent.length) {
@@ -576,16 +602,17 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
       sel.appendChild(og);
     }
     for (const g of GROUPS) {
-      const items = Astro.BODIES.filter(b => b.group === g && (!f || g !== 'star' ||
-        `${b.name} ${b.vn}`.toLowerCase().includes(f)));
+      const items = Astro.BODIES.filter(b => b.group === g && (!f || g !== 'star' || hit(b)));
       if (g === 'star') items.sort((a, b) => (sort === 'mag' ? a.mag - b.mag : 0) || a.name.localeCompare(b.name, 'en'));
       if (!items.length) continue;
       const og = document.createElement('optgroup'); og.label = t('g_' + g);
       for (const b of items) { const o = document.createElement('option'); o.value = b.id; o.textContent = label(b); og.appendChild(o); }
       sel.appendChild(og);
     }
-    const firstStar = f && typing && sel.querySelector('option[value^="star:"]'); // sao khớp đứng đầu danh sách
-    if (firstStar) sel.value = firstStar.value;
+    if (f && typing) { // chọn thiên thể có tên bắt đầu bằng chữ đang gõ, không có thì lấy cái khớp đầu tiên
+      const found = [...sel.options].map(o => Astro.BODIES.find(b => b.id === o.value)).filter(hit);
+      sel.value = (found.find(b => [b.name, b.vn].some(s => fold(s).startsWith(q))) || found[0]).id;
+    }
     else if (cur && sel.querySelector(`option[value="${cur}"]`)) sel.value = cur;
   }
 
@@ -596,6 +623,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     // ô số gõ sai (vd "45,5") trả value rỗng → báo lỗi thay vì âm thầm coi là 0′
     if ([latD, latM, lonD, lonM].some(Number.isNaN) || ['latD', 'latM', 'lonD', 'lonM'].some(i => $(i).validity.badInput)) return { err: t('e_pos') };
     if (latM < 0 || latM >= 60 || lonM < 0 || lonM >= 60) return { err: t('e_min') };
+    if ((latD % 1 && latM) || (lonD % 1 && lonM)) return { err: t('e_dec') }; // 10.75° mà còn 45′ → dễ cộng nhầm hai lần
     let lat = latD + latM / 60, lon = lonD + lonM / 60;
     if (lat > 90 || lon > 180 || latD < 0 || lonD < 0) return { err: t('e_range') };
     if ($('latH').value === 'S') lat = -lat;
@@ -603,19 +631,21 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     return { lat, lon };
   }
   let mode = 'utc';
+  // Giờ 24h: "hh:mm[:ss]" (dấu : . cách h m đều được) hoặc "hhmm[ss]". Sai → null, không đoán.
+  function parseTime(s) {
+    const m = /^(\d{1,2})\s*[:.h\s]\s*(\d{2})(?:\s*[:.m\s]\s*(\d{2})\s*s?)?$/i.exec(s) || /^(\d{2})(\d{2})(\d{2})?$/.exec(s);
+    if (!m) return null;
+    const v = [+m[1], +m[2], +(m[3] || 0)];
+    return v[0] > 23 || v[1] > 59 || v[2] > 59 ? null : v;
+  }
   function readUtc() {
     const date = mode === 'utc' ? $('utcDate').value : $('ztDate').value;
     const time = (mode === 'utc' ? $('utcTime').value : $('ztTime').value).trim();
     if (!date || !time) return { err: t('e_dt') };
-    const [y, mo, d] = date.split('-').map(Number);
-    // Giờ 24h: chấp nhận "hh:mm:ss", "hh:mm", "hhmmss", "hhmm"
-    const digits = time.replace(/[^\d]/g, '');
-    const parts = time.includes(':') ? time.split(':').map(Number)
-      : [digits.slice(0, 2), digits.slice(2, 4), digits.slice(4, 6)].map(x => +x || 0);
-    const [h, mi, s = 0] = parts;
-    if (parts.length > 3 || /-/.test(time) || digits.length > 6 || [h, mi, s].some(Number.isNaN) || h > 23 || mi > 59 || s > 59 || (!time.includes(':') && digits.length < 4))
-      return { err: t('e_time') };
-    let ms = Date.UTC(y, mo - 1, d, h, mi, s || 0);
+    const [y, mo, d] = date.split('-').map(Number), hms = parseTime(time);
+    if (y < 1950 || y > 2100) return { err: t('e_year') };
+    if (!hms) return { err: t('e_time') };
+    let ms = Date.UTC(y, mo - 1, d, ...hms);
     if (mode === 'zt') {
       const zd = parseFloat($('zd').value);
       if (Number.isNaN(zd) || zd < -14 || zd > 12) return { err: t('e_zd') };
@@ -639,6 +669,10 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     };
     return `${t('sun_rise')} ${hm(s.rise)} · ${t('sun_set')} ${hm(s.set)} ${mode === 'zt' ? t('sun_zt') : 'UTC'}`;
   }
+  const BELOW = -1; // Hc thấp hơn mức này mới coi là khuất: khúc xạ (34′) + độ cao mắt làm thấy được thiên thể có Hc hơi âm
+  function savePos() { // nhớ vị trí và ZD cho lần mở sau
+    try { localStorage.setItem('lastPos', JSON.stringify(POS_IDS.concat('zd').map(i => $(i).value))); } catch (e) {}
+  }
   function render() {
     scheduleSky();
     const out = $('result');
@@ -650,7 +684,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     const b = Astro.BODIES.find(x => x.id === id);
     const r = Astro.compute(id, tm.date, p.lat, p.lon);
     const brgStr = $('brg').value.trim();
-    const brg = $('brg').validity.badInput ? -1 : brgStr === '' ? NaN : parseFloat(brgStr); // gõ sai → báo lỗi
+    const brg = $('brg').validity.badInput || $('pinBrg').validity.badInput ? -1 : brgStr === '' ? NaN : parseFloat(brgStr); // gõ sai → báo lỗi
     const brgOk = !Number.isNaN(brg) && brg >= 0 && brg <= 360; // 360 = Bắc
 
     let errHtml = '';
@@ -659,9 +693,11 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
       else {
         const e = Astro.compassError(r.zn, brg);
         const side = Math.abs(e) < 0.05 ? '' : (e > 0 ? 'E' : 'W');
+        const wrap = r.zn - brg % 360; // hai phương vị nằm hai bên hướng Bắc → cộng 360 vào số nhỏ
+        const znTxt = (r.zn + (wrap < -180 ? 360 : 0)).toFixed(2), brgTxt = +(brg % 360 + (wrap > 180 ? 360 : 0)).toFixed(2);
         errHtml = `<div class="kpi err-box"><div class="k">${t('err_title')}</div>
           <div class="v ${side.toLowerCase()}">${Math.abs(e).toFixed(1)}° ${side}</div>
-          <div class="s">${r.zn.toFixed(1)}° − ${brg.toFixed(1)}° = ${e >= 0 ? '+' : ''}${e.toFixed(2)}° · ${side === 'E' ? t('low') : side === 'W' ? t('high') : t('negl')}</div></div>`;
+          <div class="s">${znTxt}° − ${brgTxt}° = ${e >= 0 ? '+' : ''}${e.toFixed(2)}° · ${side === 'E' ? t('low') : side === 'W' ? t('high') : t('negl')}</div></div>`;
       }
     }
 
@@ -673,15 +709,20 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     rows.push([t('t_utc'), fmtHMS(tm.date)]);
 
     const warns = [];
-    if (r.hc < 0) warns.push(['bad', t('w_below')(dm(r.hc))]);
+    if (mode === 'zt') { // ZD sai dấu (+7 thay vì −7) làm lệch nhiều giờ
+      const zd = parseFloat($('zd').value), exp = -Math.round(p.lon / 15) || 0;
+      if (Math.abs((((zd - exp) % 24 + 36) % 24) - 12) > 3) warns.push(['bad', t('w_zd')(zd > 0 ? '+' + zd : zd, exp > 0 ? '+' + exp : exp)]);
+    }
+    if (r.hc < BELOW) warns.push(['bad', t('w_below')(dm(r.hc))]);
+    else if (r.hc < 0) warns.push(['', t('w_near')(dm(r.hc))]);
     else if (r.hc > 30) warns.push(['', t('w_high')]);
     if (brgOk && Math.abs(Astro.compassError(r.zn, brg)) > 5) warns.push(['bad', t('w_big')]);
     if (id === 'moon' && r.hc >= 0) warns.push(['', t('w_moon')]);
 
     out.innerHTML = `
       <div class="big">
-        <div class="kpi"><div class="k">Zn — True Azimuth</div><div class="v">${r.zn.toFixed(1)}°</div><div class="s">${dm(r.zn)}</div></div>
-        <div class="kpi"><div class="k">Hc — Altitude</div><div class="v">${r.hc.toFixed(1)}°</div><div class="s">${dm(r.hc)}</div></div>
+        <div class="kpi"><div class="k">Zn — True Azimuth</div><div class="v">${zn1(r.zn)}°</div><div class="s">${dm(r.zn)}</div></div>
+        <div class="kpi"><div class="k">Hc — Altitude</div><div class="v">${deg1(r.hc)}°</div><div class="s">${dm(r.hc)}</div></div>
         ${errHtml}
       </div>
       ${warns.map(([c, w]) => `<div class="warn ${c}">${w}</div>`).join('')}`;
@@ -691,13 +732,14 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
       <table>${rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</table>`;
 
     // Thanh ghim: tên + Zn + Hc + Error (giờ đã nhập, không theo thanh trượt bản đồ)
-    let pe = '—', pc = '';
+    let pe = '—', pc = ''; if (!Number.isNaN(brg)) { pe = '0–360'; pc = 'bad'; } // có nhập mà sai → báo ngay trên thanh ghim
     if (brgOk) { const e = Astro.compassError(r.zn, brg), s = Math.abs(e) < 0.05 ? '' : (e > 0 ? 'E' : 'W'); pe = `${Math.abs(e).toFixed(1)}°${s}`; pc = s.toLowerCase(); }
     $('pinName').innerHTML = `<b>${b.name}</b> · UTC ${fmtHMS(tm.date).slice(11, 19)} ›`;
-    $('pinZn').textContent = r.zn.toFixed(1) + '°';
-    $('pinHc').textContent = r.hc.toFixed(1) + '°'; $('pinHc').className = r.hc < 0 ? 'bad' : '';
+    $('pinZn').textContent = zn1(r.zn) + '°';
+    $('pinHc').textContent = deg1(r.hc) + '°'; $('pinHc').className = r.hc < BELOW ? 'bad' : '';
     $('pinErr').textContent = pe; $('pinErr').className = pc;
     if (document.activeElement !== $('pinBrg')) $('pinBrg').value = $('brg').value; // đồng bộ ô chính → ô ghim
+    if (posNote !== 'pos_demo') savePos(); // không lưu vị trí mẫu
   }
 
   /* ---------- Thời gian: Bây giờ / tab ---------- */
@@ -737,6 +779,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
       put(longitude, 'lonD', 'lonM', 'lonH', 'E', 'W');
       const tt = new Date(pos.timestamp), ts = `${pad(tt.getUTCHours())}:${pad(tt.getUTCMinutes())}:${pad(tt.getUTCSeconds())}`;
       const acc = Math.round(accuracy);
+      posNote = '';
       setGpsStatus(accuracy > 1000 ? 'err' : 'ok', (accuracy > 1000 ? t('gps_low') : t('gps_ok'))(acc, ts));
       render();
     }, e => {
@@ -755,7 +798,6 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
   function toggleLang() {
     lang = lang === 'vi' ? 'en' : 'vi';
     try { localStorage.setItem('lang', lang); } catch (e) {}
-    setGpsStatus('info', '');
     applyLang();
   }
 
@@ -782,6 +824,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     if (!tm.date || pos.err) { $('skyTimeLbl').textContent = '—'; sky.hits = []; return; }
     const date = new Date(tm.date.getTime() + sky.offsetMin * 60000);
     const off = sky.offsetMin, oh = Math.floor(Math.abs(off) / 60), om = Math.abs(off) % 60;
+    $('skyTimeLbl').style.color = off ? 'var(--warn)' : ''; // đang tua: bản đồ khác giờ dùng để tính
     $('skyTimeLbl').textContent = `UTC ${fmtHMS(date).slice(5, 16)}  (${off < 0 ? '−' : '+'}${oh}h${pad(om)})`;
 
     const pts = Astro.skyPositions(date, pos.lat, pos.lon);
@@ -825,8 +868,8 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
 
     const sp = pts[$('body').value];
     if (!sky.compass) {
-      if (sp && sp.alt < -0.5) setSky('err', t('sky_selected_below')(skyLabel(sp)));
-      else setSky('info', `${t('face_word')}: ${CARD8[Math.round(F / 45) % 8]} (${Math.round(F)}°)`);
+      if (sp && sp.alt < BELOW) setSky('err', t('sky_selected_below')(skyLabel(sp)));
+      else setSky('info', `${t('face_word')}: ${CARD8[Math.round(F / 45) % 8]} (${Math.round(F) % 360}°)`);
     }
   }
 
@@ -861,7 +904,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     sky.hits = [];
     ctx.textAlign = 'left';
     for (const p of Object.values(pts)) {
-      if (p.group === 'extra' || p.alt < -0.5) continue;
+      if (p.group === 'extra' || p.alt < BELOW) continue;
       const P = proj(p.az, p.alt); if (!P) continue;
       const [x, y] = P;
       let r, col;
@@ -877,7 +920,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     }
     // Thiên thể đang chọn: vòng tròn (+ đường phương vị từ thiên đỉnh ở bản đồ tròn)
     const sp = pts[$('body').value];
-    const S = sp && sp.alt >= -0.5 ? proj(sp.az, sp.alt) : null;
+    const S = sp && sp.alt >= BELOW ? proj(sp.az, sp.alt) : null;
     if (S) {
       ctx.strokeStyle = accent; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(S[0], S[1], 13, 0, 2 * Math.PI); ctx.stroke();
       if (zen) { ctx.lineWidth = 1; ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.moveTo(zen[0], zen[1]); ctx.lineTo(S[0], S[1]); ctx.stroke(); ctx.setLineDash([]); }
@@ -938,8 +981,8 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     // Thiên đỉnh (nếu trong khung)
     const zp = proj(0, 90); if (inView(zp)) { ctx.strokeStyle = fg2; ctx.beginPath(); ctx.moveTo(zp[0] - 5, zp[1]); ctx.lineTo(zp[0] + 5, zp[1]); ctx.moveTo(zp[0], zp[1] - 5); ctx.lineTo(zp[0], zp[1] + 5); ctx.stroke(); }
     const sp = pts[$('body').value];
-    if (!sky.compass && sp && sp.alt < -0.5) setSky('err', t('sky_selected_below')(skyLabel(sp)));
-    else if (!sky.compass) setSky('info', `${t('face_word')}: ${CARD8[Math.round(F / 45) % 8]} (${Math.round(F)}°) · ${t('look_alt')} ${Math.round(sky.alt0)}° · ${t('fov')} ${Math.round(sky.fov)}°`);
+    if (!sky.compass && sp && sp.alt < BELOW) setSky('err', t('sky_selected_below')(skyLabel(sp)));
+    else if (!sky.compass) setSky('info', `${t('face_word')}: ${CARD8[Math.round(F / 45) % 8]} (${Math.round(F) % 360}°) · ${t('look_alt')} ${Math.round(sky.alt0)}° · ${t('fov')} ${Math.round(sky.fov)}°`);
   }
 
   // Chạm vào bản đồ → chọn thiên thể gần nhất
@@ -1072,7 +1115,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     }
     if (h != null) sky.heading = sky.heading == null ? h : norm(sky.heading + angDiff(h, sky.heading) * 0.25); // làm mượt
     if (sky.heading == null) return;
-    setSky('info', sky.mode === 'sphere' ? t('comp_sphere')(Math.round(sky.heading), Math.round(sky.alt0)) : t('comp_heading')(Math.round(sky.heading)));
+    setSky('info', sky.mode === 'sphere' ? t('comp_sphere')(Math.round(sky.heading) % 360, Math.round(sky.alt0)) : t('comp_heading')(Math.round(sky.heading) % 360));
     scheduleSky();
   }
   async function startCompass() {
@@ -1095,13 +1138,22 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
   /* ---------- Khởi động ---------- */
   fillBodies('');
   $('body').value = 'sun';
+  const POS_IDS = ['latD', 'latM', 'latH', 'lonD', 'lonM', 'lonH'];
+  let posNote = 'pos_demo'; // lần đầu: vị trí mẫu; lần sau: vị trí lần trước → nhắc người dùng kiểm tra
+  try {
+    const a = JSON.parse(localStorage.getItem('lastPos'));
+    if (Array.isArray(a) && a.length === 7) { POS_IDS.concat('zd').forEach((id, i) => { $(id).value = a[i]; }); posNote = 'pos_last'; }
+  } catch (e) {}
+  POS_IDS.forEach(id => $(id).addEventListener('input', () => { posNote = ''; setGpsStatus('info', ''); }));
   ['latD', 'latM', 'latH', 'lonD', 'lonM', 'lonH', 'utcDate', 'utcTime', 'ztDate', 'ztTime', 'zd', 'body', 'brg']
     .forEach(id => { $(id).addEventListener('input', render); $(id).addEventListener('change', render); });
   $('starFilter').addEventListener('input', e => { fillBodies(e.target.value, true); render(); });
   // ghi lịch sử khi người dùng chọn hẳn: chọn trong danh sách, hoặc gõ tìm xong rời ô tìm
   $('body').addEventListener('change', e => addRecent(e.target.value));
   $('starSort').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setSort(b.dataset.sort); });
-  $('starFilter').addEventListener('change', () => addRecent($('body').value));
+  $('starFilter').addEventListener('change', e => { if (e.target.value.trim() && $('starMsg').hidden) addRecent($('body').value); });
+  // gõ xong giờ hợp lệ ("190530") → viết lại thành 19:05:30 cho dễ soát
+  ['utcTime', 'ztTime'].forEach(id => $(id).addEventListener('change', e => { const v = parseTime(e.target.value.trim()); if (v) e.target.value = v.map(x => pad(x)).join(':'); }));
   $('tabUtc').addEventListener('click', () => setMode('utc'));
   $('tabZt').addEventListener('click', () => setMode('zt'));
   $('nowBtn').addEventListener('click', setNow);
@@ -1127,7 +1179,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
   $('skyReset').addEventListener('click', skyReset);
   $('skyApply').addEventListener('click', skyApply);
   document.querySelectorAll('[data-face]').forEach(b => b.addEventListener('click', () => setFacing(+b.dataset.face)));
-  $('compassBtn').addEventListener('click', () => sky.compass ? (stopCompass(), scheduleSky()) : startCompass());
+  $('compassBtn').addEventListener('click', () => sky.compass ? setFacing(Math.round(curF()) % 360) : startCompass()); // tắt la bàn: giữ nguyên hướng đang nhìn
   window.addEventListener('resize', scheduleSky);
   setNow();
   applyLang();
@@ -1136,7 +1188,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
     // Có bản mới? So VERSION trong sw.js trên mạng với APP_VER của trang đang mở.
     // Kiểm tra lúc mở app, lúc quay lại app (từ nền) và lúc có mạng trở lại.
-    const APP_VER = 'azimuth-v30'; // luôn tăng cùng VERSION trong sw.js
+    const APP_VER = 'azimuth-v31'; // luôn tăng cùng VERSION trong sw.js và astro.js?v=
     const checkUpdate = async () => {
       if (!navigator.onLine || document.hidden) return;
       try {
@@ -1147,7 +1199,12 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     };
     $('updBar').addEventListener('click', async () => {
       $('updBar').disabled = true;
-      try { const r = await navigator.serviceWorker.getRegistration(); if (r) await r.update(); } catch (e) {}
+      $('updBar').textContent = t('updating');
+      try {
+        const r = await navigator.serviceWorker.getRegistration(); if (r) await r.update();
+        const w = r && (r.installing || r.waiting); // chờ tải xong trọn bộ bản mới (tối đa 20 s) rồi mới mở lại, mạng chậm không bị mở lại bản cũ
+        if (w) await Promise.race([new Promise(ok => { w.onstatechange = () => { if (w.state === 'activated' || w.state === 'redundant') ok(); }; }), new Promise(ok => setTimeout(ok, 20000))]);
+      } catch (e) {}
       location.replace(location.pathname + '?u=' + Date.now()); // thêm ?u= để không lấy lại trang cũ trong bộ nhớ đệm trình duyệt
     });
     if (/[?&]u=/.test(location.search)) history.replaceState(null, '', location.pathname); // dọn ?u= trên thanh địa chỉ

@@ -150,12 +150,11 @@
   }
   function planet(name, jde) {
     const T = (jde - 2451545) / 36525;
-    const s = sunGeometric(T); // Mặt Trời địa tâm = −Trái Đất nhật tâm
-    const xs = s.R * cos(s.theta), ys = s.R * sin(s.theta);
     let d = jde - 2451543.5, g, dist = 0;
     for (let k = 0; k < 2; k++) { // hiệu chỉnh thời gian ánh sáng (light-time)
-      const h = helio(name, d - 0.0057755183 * dist);
-      g = { x: h.x + xs, y: h.y + ys, z: h.z };
+      // cả hành tinh lẫn Trái Đất lấy lúc t − τ → gồm luôn quang sai (Meeus ch.33). Mặt Trời địa tâm = −Trái Đất nhật tâm
+      const tau = 0.0057755183 * dist, h = helio(name, d - tau), s = sunGeometric(T - tau / 36525);
+      g = { x: h.x + s.R * cos(s.theta), y: h.y + s.R * sin(s.theta), z: h.z };
       dist = Math.hypot(g.x, g.y, g.z);
     }
     const nut = nutation(T);
