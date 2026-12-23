@@ -152,6 +152,43 @@
   #gate .box{max-width:380px;width:100%;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:24px;text-align:center;display:flex;flex-direction:column;gap:14px;align-items:center}
   #gate h1{margin:0;font-size:22px} #gate p{margin:0;color:var(--fg2);line-height:1.5}
   #gateMsg{min-height:1.5em;font-size:14px} #gateMsg.err{color:var(--err)}
+
+  /* ===== LIQUID GLASS: lớp áo phủ lên các quy tắc phía trên ===== */
+  body:not(.night){--fg2:#B9C8DE;--err:#FF9A9A;--border:rgba(255,255,255,.2)}
+  body::before{content:'';position:fixed;inset:0;z-index:-1;background:
+    radial-gradient(60vmax 50vmax at 8% 0%,#174d8f 0%,transparent 70%),
+    radial-gradient(55vmax 55vmax at 100% 35%,#0c5d50 0%,transparent 70%),
+    radial-gradient(60vmax 50vmax at 20% 100%,#4a3a9c 0%,transparent 70%),#050b1c}
+  body.night::before{background:radial-gradient(70vmax 50vmax at 50% 0%,#1c0000 0%,transparent 75%),#000}
+  header{background:transparent;border-color:transparent}
+  section.card,#gate .box{border-radius:24px;border:1px solid rgba(255,255,255,.18);
+    background:linear-gradient(150deg,rgba(255,255,255,.13),rgba(255,255,255,.04) 45%,rgba(255,255,255,.07)),rgba(6,12,30,.42);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 1px 0 0 rgba(255,255,255,.1),inset 0 -1px 0 rgba(255,255,255,.08),0 14px 34px rgba(0,0,0,.35)}
+  input,select{border-radius:14px;background:rgba(3,8,22,.45);border-color:rgba(255,255,255,.2);box-shadow:inset 0 2px 5px rgba(0,0,0,.35)}
+  select option,select optgroup{background:#0E1223;color:#F8FAFC}
+  button{border-radius:999px;padding-left:16px;padding-right:16px;border-color:rgba(255,255,255,.24);
+    background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.07));box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 4px 12px rgba(0,0,0,.25)}
+  #nightBtn{padding:8px 10px} .tabs button{padding:8px 6px}
+  #gateBtn{color-scheme:light} /* khung nút Google theo nền sáng, để tối thì trình duyệt chèn nền trắng */
+  .tabs{border-radius:999px;background:rgba(3,8,22,.45);box-shadow:inset 0 2px 5px rgba(0,0,0,.35)} .tabs button{box-shadow:none}
+  .tabs button[aria-selected="true"],.tabs button[aria-pressed="true"]{background:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,.1));box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 3px 10px rgba(0,0,0,.35)}
+  button.primary,.seg button[aria-pressed="true"],#updBar{background:linear-gradient(180deg,#4ade80,#22C55E);border-color:rgba(255,255,255,.45)}
+  .kpi,.warn,#pin .pk{background:rgba(3,8,22,.4);box-shadow:inset 0 1px 0 rgba(255,255,255,.12)} .kpi{border-radius:18px} #pin .pk{border-radius:12px}
+  .logo{background:linear-gradient(150deg,rgba(255,255,255,.22),rgba(255,255,255,.05));border-color:rgba(255,255,255,.25)}
+  /* Kính mờ thật chỉ dùng cho lớp nổi trên nội dung (thanh ghim, gợi ý) — đỡ nặng máy */
+  #pin,#starList{background:rgba(9,17,40,.62);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);border-color:rgba(255,255,255,.22)}
+  #pin{border-radius:0 0 22px 22px;box-shadow:inset 0 -1px 0 rgba(255,255,255,.14),0 10px 30px rgba(0,0,0,.4)} #pin .pn{border-radius:0;background:none;box-shadow:none;padding:0}
+  #starList{background:rgba(9,17,40,.86);border-radius:20px} #starList div{border-radius:14px} #starList div[aria-selected="true"]{background:rgba(255,255,255,.14);box-shadow:none}
+  /* Night mode: giữ dáng kính nhưng chỉ đỏ/đen, không có ánh trắng */
+  body.night :is(section.card,#pin,#starList),body.night #gate .box{background:rgba(14,0,0,.88);border-color:#4a0d0d;box-shadow:inset 0 1px 0 rgba(255,60,60,.25)}
+  body.night :is(input,select,.tabs,.kpi,.warn,#pin .pk){background:#120000;border-color:#4a0d0d;box-shadow:none}
+  body.night :is(button,.logo){background:linear-gradient(180deg,#2a0606,#140000);border-color:#5a1414;box-shadow:inset 0 1px 0 rgba(255,60,60,.25)}
+  body.night .tabs button:not([aria-selected="true"],[aria-pressed="true"]),body.night #pin .pn,body.night #pin .pb input{background:none;box-shadow:none}
+  body.night :is(button.primary,.seg button[aria-pressed="true"],#updBar){background:var(--accent);border-color:var(--accent)}
+  body.night #starList div[aria-selected="true"]{background:#2a0606} body.night select option,body.night select optgroup{background:#0a0000;color:#ff4d4d}
+  #pin .pb input{background:none;box-shadow:none} .tabs button:not([aria-selected="true"],[aria-pressed="true"]){background:none}
+  .slider-row input[type=range]{background:none!important;box-shadow:none}
+  @media (prefers-reduced-transparency:reduce){#pin,#starList{background:#0E1223;-webkit-backdrop-filter:none;backdrop-filter:none} section.card{background:#0E1223}}
 </style>
 </head>
 <body>
@@ -403,10 +440,10 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     </details>
   </section>
 </main>
-<footer class="sign">© 2026 Khang Dang &middot; v1.7</footer>
+<footer class="sign">© 2026 Khang Dang &middot; v1.8</footer>
 <button id="updBar" data-i18n="upd" hidden></button>
 
-<script src="astro.js?v=33"></script><!-- ?v= luôn cùng số với VERSION trong sw.js -->
+<script src="astro.js?v=34"></script><!-- ?v= luôn cùng số với VERSION trong sw.js -->
 <script>
 (function () {
   'use strict';
@@ -1250,7 +1287,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
     // Có bản mới? So VERSION trong sw.js trên mạng với APP_VER của trang đang mở.
     // Kiểm tra lúc mở app, lúc quay lại app (từ nền) và lúc có mạng trở lại.
-    const APP_VER = 'azimuth-v33'; // luôn tăng cùng VERSION trong sw.js và astro.js?v=
+    const APP_VER = 'azimuth-v34'; // luôn tăng cùng VERSION trong sw.js và astro.js?v=
     const checkUpdate = async () => {
       if (!navigator.onLine || document.hidden) return;
       try {
