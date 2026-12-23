@@ -367,6 +367,23 @@
     return pts;
   }
 
+  /** Mặt Trời mọc/lặn trong 24 h kể từ t0 (ms UTC). Quy ước Nautical Almanac: mép trên chạm chân trời,
+      khúc xạ 34′, mắt ở mực nước biển → độ cao tâm = −(34′ + SD). Không có thì null; up = Mặt Trời trên chân trời lúc t0 */
+  function sunRiseSet(t0, lat, lon) {
+    const h = ms => { const r = compute('sun', new Date(ms), lat, lon); return r.hc + r.sd + 34 / 60; };
+    const STEP = 600000, out = { rise: null, set: null, up: h(t0) > 0 };
+    for (let a = t0, ha = h(a); a < t0 + 86400000; a += STEP) {
+      const hb = h(a + STEP);
+      if ((ha > 0) !== (hb > 0)) {
+        let lo = a, hi = a + STEP; // chia đôi tới 1 giây
+        while (hi - lo > 1000) { const m = (lo + hi) / 2; if ((h(m) > 0) === (ha > 0)) lo = m; else hi = m; }
+        out[hb > 0 ? 'rise' : 'set'] = hi;
+      }
+      ha = hb;
+    }
+    return out;
+  }
+
   /* Sai số la bàn: Error = Zn − bearing, chuẩn hoá (−180, 180]; dương = E (la bàn chỉ thấp) */
   function compassError(zn, bearing) {
     let e = norm360(zn - bearing);
@@ -374,7 +391,7 @@
     return e;
   }
 
-  const api = { compute, compassError, skyPositions, CONSTELLATIONS, EXTRA, lineKey, BODIES, STARS, jdFromDate, nutation, gast, sun, moon, planet, starApparent, horizontal, norm360, DELTA_T };
+  const api = { compute, compassError, sunRiseSet, skyPositions, CONSTELLATIONS, EXTRA, lineKey, BODIES, STARS, jdFromDate, nutation, gast, sun, moon, planet, starApparent, horizontal, norm360, DELTA_T };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.Astro = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
