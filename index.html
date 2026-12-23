@@ -89,6 +89,9 @@
   #gpsStatus:empty{min-height:0;margin:0}
   .status.ok{color:var(--accent)} .status.err{color:var(--err)} .status.info{color:var(--fg2)}
   .utcline{font-family:var(--mono);font-size:14px;margin-top:10px;color:var(--fg)}
+  #sunLine{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;font-family:var(--sans)}
+  #sunLine span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap} #sunLine b{font-family:var(--mono);font-weight:600}
+  #sunLine svg{width:20px;height:20px;flex:none;color:var(--warn)}
   /* Gợi ý khi tìm thiên thể — phỏng theo Lucian UX/UI Prompt #429 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#429 */
   .suggest{position:relative}
   #starList{position:absolute;z-index:4;left:0;right:0;top:100%;margin-top:6px;padding:6px;border-radius:12px;background:var(--card);border:1px solid var(--border);box-shadow:0 18px 40px rgba(0,0,0,.7);
@@ -400,10 +403,10 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     </details>
   </section>
 </main>
-<footer class="sign">© 2026 Khang Dang &middot; v1.6</footer>
+<footer class="sign">© 2026 Khang Dang &middot; v1.7</footer>
 <button id="updBar" data-i18n="upd" hidden></button>
 
-<script src="astro.js?v=32"></script><!-- ?v= luôn cùng số với VERSION trong sw.js -->
+<script src="astro.js?v=33"></script><!-- ?v= luôn cùng số với VERSION trong sw.js -->
 <script>
 (function () {
   'use strict';
@@ -419,7 +422,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
       zt_date: 'Ngày (giờ tàu)', zd: 'ZD (giờ)',
       zd_hint: 'Quy ước hàng hải: <b>UTC = ZT + ZD</b>. Tàu ở múi 105°E (Việt Nam) có ZD = −7; múi 75°W có ZD = +5.',
       now: 'Bây giờ',
-      h_body: '3 · Celestial body (Thiên thể)', star_filter: 'Tìm thiên thể (tên / Bayer)', star_ph: 'vd: Sirius, alpha CMa, Venus', star_none: n => `Không tìm thấy — vẫn đang chọn ${n}.`, sun_rise: 'Mặt Trời mọc', sun_set: 'lặn', sun_up: 'Mặt Trời không lặn cả ngày', sun_down: 'Mặt Trời không mọc cả ngày', sun_zt: 'giờ tàu', sort_name: 'Sao A–Z', sort_mag: 'Sao sáng nhất',
+      h_body: '3 · Celestial body (Thiên thể)', star_filter: 'Tìm thiên thể (tên / Bayer)', star_ph: 'vd: Sirius, alpha CMa, Venus', star_none: n => `Không tìm thấy — vẫn đang chọn ${n}.`, sun_rise: 'Mặt Trời mọc', sun_set: 'Lặn', sun_up: 'Mặt Trời không lặn cả ngày', sun_down: 'Mặt Trời không mọc cả ngày', sun_zt: 'giờ tàu', sort_name: 'Sao A–Z', sort_mag: 'Sao sáng nhất',
       choose_body: 'Chọn thiên thể',
       h_brg: '4 · Observed bearing (Phương vị đo — tuỳ chọn)', brg_ph: 'vd 124.5',
       brg_hint: 'Nhập phương vị đọc trên la bàn (azimuth circle / pelorus) tại đúng thời điểm ở mục 2.',
@@ -487,7 +490,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
       zt_date: "Date (ship's time)", zd: 'ZD (hours)',
       zd_hint: 'Nautical convention: <b>UTC = ZT + ZD</b>. Zone 105°E has ZD = −7; zone 75°W has ZD = +5.',
       now: 'Now',
-      h_body: '3 · Celestial body', star_filter: 'Find body (name / Bayer)', star_ph: 'e.g. Sirius, alpha CMa, Venus', star_none: n => `Not found — still using ${n}.`, sun_rise: 'Sunrise', sun_set: 'sunset', sun_up: 'Sun above horizon all day', sun_down: 'Sun below horizon all day', sun_zt: 'ship’s time', sort_name: 'Stars A–Z', sort_mag: 'Brightest first',
+      h_body: '3 · Celestial body', star_filter: 'Find body (name / Bayer)', star_ph: 'e.g. Sirius, alpha CMa, Venus', star_none: n => `Not found — still using ${n}.`, sun_rise: 'Sunrise', sun_set: 'Sunset', sun_up: 'Sun above horizon all day', sun_down: 'Sun below horizon all day', sun_zt: 'ship’s time', sort_name: 'Stars A–Z', sort_mag: 'Brightest first',
       choose_body: 'Select body',
       h_brg: '4 · Observed bearing (optional)', brg_ph: 'e.g. 124.5',
       brg_hint: 'Bearing read on the compass (azimuth circle / pelorus) at the exact time in section 2.',
@@ -699,6 +702,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
 
   /* ---------- Tính & hiển thị ---------- */
   // Mặt Trời mọc/lặn của ngày địa phương: tab Ship's time dùng ZD đã nhập, tab UTC dùng múi giờ theo kinh độ
+  const SUN_ICON = up => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v8M${up ? '8 6l4-4 4 4' : '16 6l-4 4-4-4'}M4.9 10.9l1.4 1.4M19.1 10.9l-1.4 1.4M2 18h2M20 18h2M2 22h20M16 18a4 4 0 0 0-8 0"/></svg>`;
   function sunText(date, p) {
     const zone = (mode === 'zt' ? -parseFloat($('zd').value) : Math.round(p.lon / 15)) * 3600000;
     const t0 = Math.floor((date.getTime() + zone) / 86400000) * 86400000 - zone;
@@ -710,7 +714,8 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
       const x = fmtHMS(new Date(ms + shift + 30000));
       return x.slice(11, 16) + (x.slice(0, 10) === today ? '' : ` (${x.slice(8, 10)}/${x.slice(5, 7)})`);
     };
-    return `${t('sun_rise')} ${hm(s.rise)} · ${t('sun_set')} ${hm(s.set)} ${mode === 'zt' ? t('sun_zt') : 'UTC'}`;
+    const unit = mode === 'zt' ? t('sun_zt') : 'UTC';
+    return `<span>${SUN_ICON(true)}${t('sun_rise')} <b>${hm(s.rise)}</b> ${unit}</span><span>${SUN_ICON(false)}${t('sun_set')} <b>${hm(s.set)}</b> ${unit}</span>`;
   }
   const BELOW = -1; // Hc thấp hơn mức này mới coi là khuất: khúc xạ (34′) + độ cao mắt làm thấy được thiên thể có Hc hơi âm
   function savePos() { // nhớ vị trí và ZD cho lần mở sau
@@ -721,7 +726,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     const out = $('result');
     const p = readPos(), tm = readUtc();
     $('utcLine').textContent = tm.date ? `UTC: ${fmtHMS(tm.date)}` : '';
-    $('sunLine').textContent = p.err || tm.err || !Astro.sunRiseSet ? '' : sunText(tm.date, p); // mạng chậm có thể còn astro.js cũ → chỉ ẩn dòng này
+    $('sunLine').innerHTML = p.err || tm.err || !Astro.sunRiseSet ? '' : sunText(tm.date, p); // mạng chậm có thể còn astro.js cũ → chỉ ẩn dòng này
     if (p.err || tm.err) { out.innerHTML = `<div class="warn bad">${p.err || tm.err}</div>`; $('resTable').innerHTML = ''; $('pinName').innerHTML = `<span style="color:var(--err)">${p.err || tm.err}</span>`; ['pinZn', 'pinHc', 'pinErr'].forEach(i => $(i).textContent = '—'); return; }
     const id = $('body').value;
     const b = Astro.BODIES.find(x => x.id === id);
@@ -1245,7 +1250,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
     // Có bản mới? So VERSION trong sw.js trên mạng với APP_VER của trang đang mở.
     // Kiểm tra lúc mở app, lúc quay lại app (từ nền) và lúc có mạng trở lại.
-    const APP_VER = 'azimuth-v32'; // luôn tăng cùng VERSION trong sw.js và astro.js?v=
+    const APP_VER = 'azimuth-v33'; // luôn tăng cùng VERSION trong sw.js và astro.js?v=
     const checkUpdate = async () => {
       if (!navigator.onLine || document.hidden) return;
       try {
