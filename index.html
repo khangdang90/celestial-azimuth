@@ -34,6 +34,10 @@
        display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;max-width:1100px;margin:0 auto;
        padding:calc(env(safe-area-inset-top) + 6px) calc(env(safe-area-inset-right) + 10px) 8px calc(env(safe-area-inset-left) + 10px)}
   #pin[hidden]{display:none}
+  /* Dòng báo có bản mới: nổi ở đáy màn hình */
+  #updBar{position:fixed;z-index:6;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 12px);max-width:480px;margin:0 auto;
+    background:var(--accent);color:var(--accent-fg);border:none;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.45)}
+  #updBar[hidden]{display:none}
   #pin .pn{grid-column:1/-1;font-size:12.5px;color:var(--fg2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
        background:none;border:none;min-height:24px;padding:0;text-align:left;cursor:pointer}
   #pin .pb{margin:0;cursor:text;outline:1px solid var(--accent)}
@@ -371,6 +375,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
   </section>
 </main>
 <footer class="sign">© 2026 Khang Dang</footer>
+<button id="updBar" data-i18n="upd" hidden></button>
 
 <script src="astro.js"></script>
 <script>
@@ -397,6 +402,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
         'Error = Zn − Bearing; dương = <b>E</b> (la bàn chỉ thấp), âm = <b>W</b> (la bàn chỉ cao). ' +
         'Độ chính xác so với JPL Horizons ≈ 0.01° (thử 2026–2028). ΔT giả định 69 s. ' +
         'Đây là công cụ hỗ trợ — vẫn đối chiếu Nautical Almanac theo SMS của tàu.',
+      upd: 'Có bản mới — bấm để cập nhật',
       g_recent: 'Sao đã chọn gần đây', g_sun: 'Mặt Trời', g_moon: 'Mặt Trăng', g_planet: 'Hành tinh (Planets)', g_star: 'Sao định vị (Navigational stars)',
       e_pos: 'Nhập đủ vĩ độ / kinh độ.', e_min: 'Phút phải trong khoảng 0 – 59.9.', e_range: 'Vĩ độ ≤ 90°, kinh độ ≤ 180°.',
       e_dt: 'Nhập ngày và giờ.', e_time: 'Giờ không hợp lệ — nhập dạng 24h hh:mm:ss (vd 19:05:30 hoặc 190530).',
@@ -460,6 +466,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
         'Error = Zn − Bearing; positive = <b>E</b> (compass reads low), negative = <b>W</b> (compass reads high). ' +
         'Accuracy vs JPL Horizons ≈ 0.01° (tested 2026–2028). ΔT assumed 69 s. ' +
         "Aid only — always cross-check with the Nautical Almanac per the ship's SMS.",
+      upd: 'New version available — tap to update',
       g_recent: 'Recently selected', g_sun: 'Sun', g_moon: 'Moon', g_planet: 'Planets', g_star: 'Navigational stars',
       e_pos: 'Enter latitude / longitude.', e_min: 'Minutes must be 0 – 59.9.', e_range: 'Latitude ≤ 90°, longitude ≤ 180°.',
       e_dt: 'Enter date and time.', e_time: 'Invalid time — use 24h hh:mm:ss (e.g. 19:05:30 or 190530).',
@@ -1100,6 +1107,26 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
 
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
+    // Có bản mới? So VERSION trong sw.js trên mạng với APP_VER của trang đang mở.
+    // Kiểm tra lúc mở app, lúc quay lại app (từ nền) và lúc có mạng trở lại.
+    const APP_VER = 'azimuth-v25'; // luôn tăng cùng VERSION trong sw.js
+    const checkUpdate = async () => {
+      if (!navigator.onLine || document.hidden) return;
+      try {
+        const txt = await (await fetch('sw.js?t=' + Date.now(), { cache: 'no-store' })).text();
+        const v = (txt.match(/VERSION = '([^']+)'/) || [])[1];
+        if (v && v !== APP_VER) $('updBar').hidden = false;
+      } catch (e) {} // mạng lỗi: bỏ qua, lần sau kiểm tra lại
+    };
+    $('updBar').addEventListener('click', async () => {
+      $('updBar').disabled = true;
+      try { const r = await navigator.serviceWorker.getRegistration(); if (r) await r.update(); } catch (e) {}
+      location.replace(location.pathname + '?u=' + Date.now()); // thêm ?u= để không lấy lại trang cũ trong bộ nhớ đệm trình duyệt
+    });
+    if (/[?&]u=/.test(location.search)) history.replaceState(null, '', location.pathname); // dọn ?u= trên thanh địa chỉ
+    checkUpdate();
+    document.addEventListener('visibilitychange', checkUpdate);
+    addEventListener('online', checkUpdate);
   }
 })();
 </script>

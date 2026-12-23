@@ -1,10 +1,10 @@
 // Service worker: cache-first toàn bộ app để chạy offline.
-// Khi sửa bất kỳ file nào, tăng VERSION để máy đã cài tải bản mới.
-const VERSION = 'azimuth-v24';
+// Khi sửa bất kỳ file nào, tăng VERSION để máy đã cài tải bản mới — và tăng APP_VER trong index.html cho giống.
+const VERSION = 'azimuth-v25';
 const FILES = ['./', './index.html', './astro.js', './manifest.webmanifest', './icon.svg', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k))))
@@ -12,7 +12,9 @@ self.addEventListener('activate', e => {
 });
 // Network-first: có mạng → lấy bản mới và cập nhật cache; mất mạng → dùng cache.
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return; // bỏ qua Google (đăng nhập)
+  const url = new URL(e.request.url);
+  if (e.request.method !== 'GET' || url.origin !== location.origin) return; // bỏ qua Google (đăng nhập)
+  if (url.pathname.endsWith('/sw.js')) return; // app tự hỏi sw.js để biết có bản mới: luôn lấy thẳng từ mạng, không lưu
   const net = fetch(e.request).then(res => {
     if (res.ok) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(e.request, copy)); }
     return res;
