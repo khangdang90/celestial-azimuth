@@ -162,9 +162,10 @@
   body.night::before{background:radial-gradient(70vmax 50vmax at 50% 0%,#1c0000 0%,transparent 75%),#000}
   header{background:transparent;border-color:transparent}
   section.card,#gate .box{border-radius:24px;border:1px solid rgba(255,255,255,.18);
-    background:linear-gradient(150deg,rgba(255,255,255,.13),rgba(255,255,255,.04) 45%,rgba(255,255,255,.07)),rgba(6,12,30,.42);
+    background:var(--g-card,#0E1223);
     box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 1px 0 0 rgba(255,255,255,.1),inset 0 -1px 0 rgba(255,255,255,.08),0 14px 34px rgba(0,0,0,.35)}
-  input,select{border-radius:14px;background:rgba(3,8,22,.45);border-color:rgba(255,255,255,.2);box-shadow:inset 0 2px 5px rgba(0,0,0,.35)}
+  /* Ô nhập và bảng số luôn nền đặc để dễ đọc */
+  input,select{border-radius:14px;background:#0a1124;border-color:rgba(255,255,255,.2);box-shadow:inset 0 2px 5px rgba(0,0,0,.35)}
   select option,select optgroup{background:#0E1223;color:#F8FAFC}
   button{border-radius:999px;padding-left:16px;padding-right:16px;border-color:rgba(255,255,255,.24);
     background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.07));box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 4px 12px rgba(0,0,0,.25)}
@@ -173,25 +174,56 @@
   .tabs{border-radius:999px;background:rgba(3,8,22,.45);box-shadow:inset 0 2px 5px rgba(0,0,0,.35)} .tabs button{box-shadow:none}
   .tabs button[aria-selected="true"],.tabs button[aria-pressed="true"]{background:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,.1));box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 3px 10px rgba(0,0,0,.35)}
   button.primary,.seg button[aria-pressed="true"],#updBar{background:linear-gradient(180deg,#4ade80,#22C55E);border-color:rgba(255,255,255,.45)}
-  .kpi,.warn,#pin .pk{background:rgba(3,8,22,.4);box-shadow:inset 0 1px 0 rgba(255,255,255,.12)} .kpi{border-radius:18px} #pin .pk{border-radius:12px}
+  #resTable:not(:empty){border-radius:18px;padding:8px 12px}
+  .kpi,.warn,#resTable,#pin .pk{background:#0a1124;box-shadow:inset 0 1px 0 rgba(255,255,255,.12)} .kpi{border-radius:18px} #pin .pk{border-radius:12px}
   .logo{background:linear-gradient(150deg,rgba(255,255,255,.22),rgba(255,255,255,.05));border-color:rgba(255,255,255,.25)}
   /* Kính mờ thật chỉ dùng cho lớp nổi trên nội dung (thanh ghim, gợi ý) — đỡ nặng máy */
-  #pin,#starList{background:rgba(9,17,40,.62);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);border-color:rgba(255,255,255,.22)}
+  @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+    html:not(.noglass){--g-card:linear-gradient(150deg,rgba(255,255,255,.13),rgba(255,255,255,.04) 45%,rgba(255,255,255,.07)),rgba(6,12,30,.42);--g-pin:rgba(9,17,40,.62);--g-list:rgba(9,17,40,.86)}
+    html:not(.noglass) :is(#pin,#starList){-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%)}
+  }
+  #pin,#starList{background:var(--g-pin,#0E1223);border-color:rgba(255,255,255,.22)}
   #pin{border-radius:0 0 22px 22px;box-shadow:inset 0 -1px 0 rgba(255,255,255,.14),0 10px 30px rgba(0,0,0,.4)} #pin .pn{border-radius:0;background:none;box-shadow:none;padding:0}
-  #starList{background:rgba(9,17,40,.86);border-radius:20px} #starList div{border-radius:14px} #starList div[aria-selected="true"]{background:rgba(255,255,255,.14);box-shadow:none}
+  #starList{background:var(--g-list,#0E1223);border-radius:20px} #starList div{border-radius:14px} #starList div[aria-selected="true"]{background:rgba(255,255,255,.14);box-shadow:none}
   /* Night mode: giữ dáng kính nhưng chỉ đỏ/đen, không có ánh trắng */
   body.night :is(section.card,#pin,#starList),body.night #gate .box{background:rgba(14,0,0,.88);border-color:#4a0d0d;box-shadow:inset 0 1px 0 rgba(255,60,60,.25)}
-  body.night :is(input,select,.tabs,.kpi,.warn,#pin .pk){background:#120000;border-color:#4a0d0d;box-shadow:none}
+  body.night :is(input,select,.tabs,.kpi,.warn,#resTable,#pin .pk){background:#120000;border-color:#4a0d0d;box-shadow:none}
   body.night :is(button,.logo){background:linear-gradient(180deg,#2a0606,#140000);border-color:#5a1414;box-shadow:inset 0 1px 0 rgba(255,60,60,.25)}
   body.night .tabs button:not([aria-selected="true"],[aria-pressed="true"]),body.night #pin .pn,body.night #pin .pb input{background:none;box-shadow:none}
   body.night :is(button.primary,.seg button[aria-pressed="true"],#updBar){background:var(--accent);border-color:var(--accent)}
   body.night #starList div[aria-selected="true"]{background:#2a0606} body.night select option,body.night select optgroup{background:#0a0000;color:#ff4d4d}
   #pin .pb input{background:none;box-shadow:none} .tabs button:not([aria-selected="true"],[aria-pressed="true"]){background:none}
   .slider-row input[type=range]{background:none!important;box-shadow:none}
-  @media (prefers-reduced-transparency:reduce){#pin,#starList{background:#0E1223;-webkit-backdrop-filter:none;backdrop-filter:none} section.card{background:#0E1223}}
+  /* Viên kính trượt giữa hai tab; trình duyệt cũ không có :has thì giữ kiểu đổi màu ở trên */
+  @supports selector(:has(a)){
+    .tabs{position:relative} .tabs button{position:relative}
+    .tabs button[aria-selected="true"],.tabs button[aria-pressed="true"],body.night .tabs button{background:none;box-shadow:none}
+    .tabs::before{content:'';position:absolute;inset:4px auto 4px 4px;width:calc((100% - 12px)/2);border-radius:999px;transition:transform .35s cubic-bezier(.22,1.3,.36,1);
+      background:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,.1));box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 3px 10px rgba(0,0,0,.35)}
+    .tabs:has(> :last-child:is([aria-selected="true"],[aria-pressed="true"]))::before{transform:translateX(calc(100% + 4px))}
+    body.night .tabs::before{background:linear-gradient(180deg,#4a0d0d,#2a0606);box-shadow:inset 0 1px 0 rgba(255,60,60,.35)}
+  }
+  @media (max-width:350px){.tabs button{font-size:14.5px}}
+  /* Công tắc bật/tắt hiệu ứng kính ở cuối trang */
+  .sw{display:inline-flex;align-items:center;gap:10px;min-height:44px;margin:0;cursor:pointer}
+  .sw input{position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0}
+  .sw i{position:relative;width:52px;height:30px;border-radius:99px;background:#55657d;transition:background .2s}
+  .sw i::after{content:'';position:absolute;inset:3px auto 3px 3px;width:24px;border-radius:99px;background:linear-gradient(145deg,#fff,#dbe6f2);box-shadow:0 2px 6px rgba(0,0,0,.35);transition:transform .3s cubic-bezier(.22,1.3,.36,1)}
+  .sw :checked+i{background:#16a34a} .sw :checked+i::after{transform:translateX(22px)}
+  .sw :focus-visible+i{outline:2px solid var(--ring);outline-offset:2px}
+  body.night .sw i{background:#3a0a0a} body.night .sw :checked+i{background:#8a1a1a} body.night .sw i::after{background:#ff4d4d}
+  /* Tắt kính: nền đặc, bỏ nền màu cho nhẹ máy */
+  html.noglass body::before{display:none}
+  @media (prefers-reduced-transparency:reduce){
+    html:not(.noglass){--g-card:initial;--g-pin:initial;--g-list:initial}
+    html:not(.noglass) :is(#pin,#starList){-webkit-backdrop-filter:none;backdrop-filter:none}
+  }
+  @media (prefers-reduced-motion:reduce){*::before,*::after{transition:none!important}}
+  @media print{body::before,#pin,#updBar{display:none} section.card{box-shadow:none}}
 </style>
 </head>
 <body>
+<script>try { if (localStorage.getItem('fx') === '0') document.documentElement.classList.add('noglass'); } catch (e) {} // đã tắt kính lần trước</script>
 <div id="gate"><div class="box">
   <i class="logo" aria-hidden="true"><svg viewBox="0 0 58 48"><path d="M7 5v37h30V5"/><circle cx="22.5" cy="28" r="6.5"/><path d="M29 21.5v13M37 25l12-20M40.5 19.5 53 42"/></svg></i>
   <h1>Celestial Azimuth</h1>
@@ -440,10 +472,10 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     </details>
   </section>
 </main>
-<footer class="sign">© 2026 Khang Dang &middot; v1.8</footer>
+<footer class="sign"><label class="sw"><input type="checkbox" role="switch" id="fx" checked><i></i><span data-i18n="fx"></span></label><br>© 2026 Khang Dang &middot; v1.9</footer>
 <button id="updBar" data-i18n="upd" hidden></button>
 
-<script src="astro.js?v=34"></script><!-- ?v= luôn cùng số với VERSION trong sw.js -->
+<script src="astro.js?v=35"></script><!-- ?v= luôn cùng số với VERSION trong sw.js -->
 <script>
 (function () {
   'use strict';
@@ -479,7 +511,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
       err_title: 'Compass Error (Sai số la bàn) = Zn − Bearing', brg_range: 'Bearing phải là số trong 0 – 360°, dùng dấu chấm (vd 124.5)',
       low: 'la bàn chỉ thấp', high: 'la bàn chỉ cao', negl: 'không đáng kể',
       t_gha: 'GHA (Greenwich Hour Angle)', t_dec: 'Dec (Xích vĩ)', t_lha: 'LHA (Local Hour Angle)',
-      t_sha: 'SHA (Sidereal Hour Angle)', t_aries: 'GHA Aries ♈', t_hp: 'HP (Horizontal Parallax)',
+      t_sha: 'SHA (Sidereal Hour Angle)', t_aries: 'GHA Aries ♈︎', t_hp: 'HP (Horizontal Parallax)',
       t_hcgeo: 'Hc địa tâm (chưa parallax)', t_sd: 'SD (Bán kính biểu kiến)', t_pos: 'Vị trí', t_utc: 'UTC',
       w_below: hc => `Thiên thể đang <b>dưới chân trời</b> (Hc ${hc}) — không quan sát được.`,
       w_near: hc => `Thiên thể sát chân trời (Hc ${hc}). Khúc xạ nâng ảnh lên khoảng 0.5° nên vẫn có thể nhìn thấy.`,
@@ -498,7 +530,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
       h_sky: '5 · Sky view (Bầu trời sao)', facing: 'Hướng nhìn', compass_btn: 'La bàn máy',
       slider: 'Tua thời gian (±12 giờ)', slider_reset: 'Về giờ đã nhập', slider_apply: 'Dùng giờ này để tính',
       comp_offset: 'Hiệu chỉnh la bàn máy (°, E+)',
-      zenith_btn: 'Về vị trí quan sát',
+      zenith_btn: 'Về vị trí quan sát', fx: 'Hiệu ứng kính',
       mode_disk: 'Bản đồ tròn', mode_sphere: 'Nhìn quanh', look_alt: 'ngẩng', fov: 'khung',
       sky_hint: 'Cạnh <b>dưới</b> bản đồ = hướng anh đang nhìn (như cầm planisphere). Tâm = thiên đỉnh, vòng ngoài = chân trời, vòng nét đứt = 30° và 60°. ' +
         '<b>Nhìn quanh</b>: như đứng trên boong nhìn ra trước mặt, đường xanh = chân trời; kéo ngang để quay, kéo dọc để ngẩng/cúi. ' +
@@ -547,7 +579,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
       err_title: 'Compass Error = Zn − Bearing', brg_range: 'Bearing must be a number 0 – 360°, with a decimal point (e.g. 124.5)',
       low: 'compass reads low', high: 'compass reads high', negl: 'negligible',
       t_gha: 'GHA (Greenwich Hour Angle)', t_dec: 'Dec (Declination)', t_lha: 'LHA (Local Hour Angle)',
-      t_sha: 'SHA (Sidereal Hour Angle)', t_aries: 'GHA Aries ♈', t_hp: 'HP (Horizontal Parallax)',
+      t_sha: 'SHA (Sidereal Hour Angle)', t_aries: 'GHA Aries ♈︎', t_hp: 'HP (Horizontal Parallax)',
       t_hcgeo: 'Geocentric Hc (no parallax)', t_sd: 'SD (Semi-diameter)', t_pos: 'Position', t_utc: 'UTC',
       w_below: hc => `Body is <b>below the horizon</b> (Hc ${hc}) — not observable.`,
       w_near: hc => `Body is on the horizon (Hc ${hc}). Refraction lifts it by about 0.5°, so it may still be visible.`,
@@ -566,7 +598,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
       h_sky: '5 · Sky view', facing: 'Facing', compass_btn: 'Device compass',
       slider: 'Time travel (±12 h)', slider_reset: 'Back to entered time', slider_apply: 'Use this time',
       comp_offset: 'Device compass correction (°, E+)',
-      zenith_btn: 'Back to observer view',
+      zenith_btn: 'Back to observer view', fx: 'Glass effect',
       mode_disk: 'Sky chart', mode_sphere: 'Look around', look_alt: 'elev', fov: 'FOV',
       sky_hint: 'The <b>bottom</b> edge = the direction you are facing (like a planisphere). Centre = zenith, outer ring = horizon, dashed rings = 30° and 60°. ' +
         '<b>Look around</b>: as if standing on deck looking ahead, blue line = horizon; drag sideways to turn, up/down to tilt. ' +
@@ -1258,6 +1290,9 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
   $('nowBtn').addEventListener('click', setNow);
   $('gpsBtn').addEventListener('click', getGps);
   $('nightBtn').addEventListener('click', toggleNight);
+  // Bật / tắt hiệu ứng kính, nhớ cho lần sau
+  $('fx').checked = !document.documentElement.classList.contains('noglass');
+  $('fx').addEventListener('change', e => { document.documentElement.classList.toggle('noglass', !e.target.checked); try { localStorage.setItem('fx', e.target.checked ? '1' : '0'); } catch (x) {} });
   $('langBtn').addEventListener('click', toggleLang);
   // Hiện thanh ghim khi tiêu đề đã cuộn đi, giữ nguyên suốt (không bật tắt theo thẻ Kết quả); chạm vào thanh → cuộn về Kết quả
   function updatePin() {
@@ -1287,7 +1322,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
     // Có bản mới? So VERSION trong sw.js trên mạng với APP_VER của trang đang mở.
     // Kiểm tra lúc mở app, lúc quay lại app (từ nền) và lúc có mạng trở lại.
-    const APP_VER = 'azimuth-v34'; // luôn tăng cùng VERSION trong sw.js và astro.js?v=
+    const APP_VER = 'azimuth-v35'; // luôn tăng cùng VERSION trong sw.js và astro.js?v=
     const checkUpdate = async () => {
       if (!navigator.onLine || document.hidden) return;
       try {
