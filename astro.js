@@ -389,8 +389,15 @@
     if (e > 180) e -= 360;
     return e;
   }
+  /** So sai số (độ) với giới hạn: gyro đưa Gyro Error, mag đưa Deviation. limit = null: ngoài phạm vi điều khoản
+   *  gyro: 0.75° × sec(vĩ độ), tới vĩ độ 60° — IMO Res. A.424(XI), Annex, 5.1.2
+   *  mag:  5° — RightShip RISQ 3.0, câu 3.13 */
+  function compassLimit(type, error, lat) {
+    const limit = type === 'mag' ? 5 : Math.abs(lat) <= 60 ? 0.75 / cos(lat) : null;
+    return { limit, over: limit != null && Math.abs(error) > limit + 1e-9 };
+  }
 
-  const api = { compute, compassError, sunRiseSet, skyPositions, CONSTELLATIONS, EXTRA, lineKey, BODIES, STARS, jdFromDate, nutation, gast, sun, moon, planet, starApparent, horizontal, norm360, DELTA_T };
+  const api = { compute, compassError, compassLimit, sunRiseSet, skyPositions, CONSTELLATIONS, EXTRA, lineKey, BODIES, STARS, jdFromDate, nutation, gast, sun, moon, planet, starApparent, horizontal, norm360, DELTA_T };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.Astro = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

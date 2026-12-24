@@ -109,7 +109,7 @@
   .kpi .k{font-size:12px;color:var(--fg2)}
   .kpi .v{font-family:var(--mono);font-size:28px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.2}
   .kpi .s{font-family:var(--mono);font-size:13px;color:var(--fg2)}
-  .kpi.err-box{grid-column:span 2}
+  .kpi.err-box{grid-column:span 2} .kpi .s .over{color:var(--err)}
   .kpi.err-box .v.e{color:var(--east)} .kpi.err-box .v.w{color:var(--west)}
   table{width:100%;border-collapse:collapse;font-size:14px}
   td{padding:7px 4px;border-bottom:1px solid var(--border)}
@@ -421,7 +421,12 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
   <section class="card" aria-labelledby="h-brg">
     <h2 id="h-brg" data-i18n="h_brg"></h2>
     <div class="row">
-      <div class="field"><label for="brg">Gyro / Compass bearing °</label><input id="brg" style="width:130px" type="number" inputmode="decimal" min="0" max="360" step="0.1" data-i18n-ph="brg_ph"></div>
+      <div class="field"><label for="brg">Gyro bearing °</label><input id="brg" style="width:130px" type="number" inputmode="decimal" min="0" max="360" step="0.1" data-i18n-ph="brg_ph"></div>
+    </div>
+    <div class="row">
+      <div class="field"><label for="mbrg">Magnetic bearing °</label><input id="mbrg" style="width:130px" type="number" inputmode="decimal" min="0" max="360" step="0.1" data-i18n-ph="brg_ph"></div>
+      <div class="field"><label for="vari">Variation °</label><input id="vari" class="w-min" type="number" inputmode="decimal" min="0" max="180" step="0.1" data-i18n-ph="var_ph"></div>
+      <div class="field"><label for="varH">E/W</label><select id="varH" class="w-hem"><option>E</option><option>W</option></select></div>
     </div>
     <div class="hint" data-i18n="brg_hint"></div>
   </section>
@@ -434,6 +439,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
       <summary data-i18n="more_res"></summary>
       <div id="resTable"></div>
       <p class="note" data-i18n="note"></p>
+      <p class="note" data-i18n="lim_note"></p>
     </details>
   </section>
 
@@ -494,10 +500,10 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     </details>
   </section>
 </main>
-<footer class="sign"><label class="sw"><input type="checkbox" role="switch" id="fx" checked><i></i><span data-i18n="fx"></span></label><br>© 2026 Khang Dang &middot; v1.12</footer>
+<footer class="sign"><label class="sw"><input type="checkbox" role="switch" id="fx" checked><i></i><span data-i18n="fx"></span></label><br>© 2026 Khang Dang &middot; v1.13</footer>
 <button id="updBar" data-i18n="upd" hidden></button>
 
-<script src="astro.js?v=39"></script><!-- ?v= luôn cùng số với VERSION trong sw.js -->
+<script src="astro.js?v=40"></script><!-- ?v= luôn cùng số với VERSION trong sw.js -->
 <script>
 (function () {
   'use strict';
@@ -530,7 +536,15 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
       w_zd: (z, x) => `ZD ${z} không khớp kinh độ tàu (ZD ở đây khoảng ${x}). Kiểm tra dấu: kinh độ Đông có ZD âm, kinh độ Tây có ZD dương.`,
       e_dt: 'Nhập ngày và giờ.', e_time: 'Giờ không hợp lệ — nhập dạng 24h hh:mm:ss (vd 19:05:30 hoặc 190530).',
       e_zd: 'ZD không hợp lệ (−14 … +12).',
-      err_title: 'Compass Error (Sai số la bàn) = Zn − Bearing', brg_range: 'Bearing phải là số trong 0 – 360°, dùng dấu chấm (vd 124.5)',
+      var_ph: 'vd 1.5', gyro_title: 'Gyro Error (Sai số la bàn con quay)', dev_title: 'Deviation (Độ lệch riêng la bàn từ)', mag_title: 'Magnetic Compass Error (Sai số la bàn từ)',
+      lim_ref_gyro: 'IMO Res. A.424(XI), Annex, 5.1.2', lim_ref_mag: 'RightShip RISQ 3.0, câu 3.13',
+      lim_word: 'Giới hạn', lim_ok: 'trong giới hạn', lim_over: 'VƯỢT GIỚI HẠN',
+      lim_var: 'Nhập Variation (0 – 180°) để tính Deviation và so với giới hạn 5°.', lim_lat: 'điều khoản chỉ áp dụng tới vĩ độ 60°, không so được ở vĩ độ này',
+      w_lim_gyro: (v, l) => `<b>Vượt giới hạn:</b> Gyro Error ${v}° > ${l}°. Đo lại, kiểm tra hiệu chỉnh tốc độ/vĩ độ (speed/latitude correction) và so repeater với la bàn chủ (master gyro).`,
+      w_lim_mag: (v, l) => `<b>Vượt giới hạn:</b> Deviation ${v}° > ${l}°. Đo lại và kiểm tra Variation; nếu vẫn vượt thì la bàn từ phải được khử độ lệch (adjustment).`,
+      lim_note: '<b>Giới hạn sai số.</b> Gyro: 0.75° × sec(vĩ độ), tới vĩ độ 60° (settle point error, IMO Res. A.424(XI), Annex, 5.1.2). Đây là tiêu chuẩn thiết kế, app dùng làm mốc so sánh; một lần đo còn có sai số ngắm. ' +
+        'La bàn từ: Deviation = Compass Error − Variation, không quá 5° ở bất kỳ hướng nào (RightShip RISQ 3.0, câu 3.13). SMS của tàu quy định chặt hơn thì theo SMS.',
+      brg_range: 'Bearing phải là số trong 0 – 360°, dùng dấu chấm (vd 124.5)',
       low: 'la bàn chỉ thấp', high: 'la bàn chỉ cao', negl: 'không đáng kể',
       t_gha: 'GHA (Greenwich Hour Angle)', t_dec: 'Dec (Xích vĩ)', t_lha: 'LHA (Local Hour Angle)',
       t_sha: 'SHA (Sidereal Hour Angle)', t_aries: 'GHA Aries ♈︎', t_hp: 'HP (Horizontal Parallax)',
@@ -598,7 +612,15 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
       w_zd: (z, x) => `ZD ${z} does not match the longitude (expected about ${x}). Check the sign: East longitude has negative ZD, West has positive.`,
       e_dt: 'Enter date and time.', e_time: 'Invalid time — use 24h hh:mm:ss (e.g. 19:05:30 or 190530).',
       e_zd: 'Invalid ZD (−14 … +12).',
-      err_title: 'Compass Error = Zn − Bearing', brg_range: 'Bearing must be a number 0 – 360°, with a decimal point (e.g. 124.5)',
+      var_ph: 'e.g. 1.5', gyro_title: 'Gyro Error', dev_title: 'Deviation (magnetic compass)', mag_title: 'Magnetic Compass Error',
+      lim_ref_gyro: 'IMO Res. A.424(XI), Annex, 5.1.2', lim_ref_mag: 'RightShip RISQ 3.0, question 3.13',
+      lim_word: 'Limit', lim_ok: 'within limit', lim_over: 'LIMIT EXCEEDED',
+      lim_var: 'Enter Variation (0 – 180°) to get Deviation and compare it with the 5° limit.', lim_lat: 'the clause applies only up to latitude 60°, no comparison at this latitude',
+      w_lim_gyro: (v, l) => `<b>Limit exceeded:</b> Gyro Error ${v}° > ${l}°. Observe again, check the speed/latitude correction and compare the repeater with the master gyro.`,
+      w_lim_mag: (v, l) => `<b>Limit exceeded:</b> Deviation ${v}° > ${l}°. Observe again and check Variation; if still exceeded, the magnetic compass must be adjusted.`,
+      lim_note: '<b>Error limits.</b> Gyro: 0.75° × sec(latitude), up to latitude 60° (settle point error, IMO Res. A.424(XI), Annex, 5.1.2). This is a design standard, used here as a benchmark; a single observation also contains sighting error. ' +
+        "Magnetic: Deviation = Compass Error − Variation, not more than 5° on any heading (RightShip RISQ 3.0, question 3.13). If the ship's SMS is stricter, follow the SMS.",
+      brg_range: 'Bearing must be a number 0 – 360°, with a decimal point (e.g. 124.5)',
       low: 'compass reads low', high: 'compass reads high', negl: 'negligible',
       t_gha: 'GHA (Greenwich Hour Angle)', t_dec: 'Dec (Declination)', t_lha: 'LHA (Local Hour Angle)',
       t_sha: 'SHA (Sidereal Hour Angle)', t_aries: 'GHA Aries ♈︎', t_hp: 'HP (Horizontal Parallax)',
@@ -826,19 +848,38 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     const brg = $('brg').validity.badInput || $('pinBrg').validity.badInput ? -1 : brgStr === '' ? NaN : parseFloat(brgStr); // gõ sai → báo lỗi
     const brgOk = !Number.isNaN(brg) && brg >= 0 && brg <= 360; // 360 = Bắc
 
-    let errHtml = '';
-    if (!Number.isNaN(brg)) {
-      if (!brgOk) errHtml = `<div class="kpi err-box"><div class="k">${t('err_title')}</div><div class="v">—</div><div class="s">${t('brg_range')}</div></div>`;
-      else {
-        const e = Astro.compassError(r.zn, brg);
-        const side = Math.abs(e) < 0.05 ? '' : (e > 0 ? 'E' : 'W');
-        const wrap = r.zn - brg % 360; // hai phương vị nằm hai bên hướng Bắc → cộng 360 vào số nhỏ
-        const znTxt = (r.zn + (wrap < -180 ? 360 : 0)).toFixed(2), brgTxt = +(brg % 360 + (wrap > 180 ? 360 : 0)).toFixed(2);
-        errHtml = `<div class="kpi err-box"><div class="k">${t('err_title')}</div>
-          <div class="v ${side.toLowerCase()}">${Math.abs(e).toFixed(1)}° ${side}</div>
-          <div class="s">${znTxt}° − ${brgTxt}° = ${e >= 0 ? '+' : ''}${e.toFixed(2)}° · ${side === 'E' ? t('low') : side === 'W' ? t('high') : t('negl')}</div></div>`;
-      }
-    }
+    // Hai ô kết quả: Gyro Error và (la bàn từ) Deviation = Compass Error − Variation, kèm giới hạn và điều khoản
+    const ew = (x, n) => `${Math.abs(x).toFixed(n)}°` + (Math.abs(x) < 0.05 ? '' : x > 0 ? ' E' : ' W');
+    const box = (title, val, lines) => `<div class="kpi err-box"><div class="k">${title}</div>
+          <div class="v ${val == null || Math.abs(val) < 0.05 ? '' : val > 0 ? 'e' : 'w'}">${val == null ? '—' : ew(val, 1)}</div>${lines.map(l => `<div class="s">${l}</div>`).join('')}</div>`;
+    const calc = b => { // "Zn − Bearing = Error"
+      const e = Astro.compassError(r.zn, b);
+      const wrap = r.zn - b % 360; // hai phương vị nằm hai bên hướng Bắc → cộng 360 vào số nhỏ
+      const znTxt = (r.zn + (wrap < -180 ? 360 : 0)).toFixed(2), brgTxt = +(b % 360 + (wrap > 180 ? 360 : 0)).toFixed(2);
+      return `Zn ${znTxt}° − ${brgTxt}° = ${e >= 0 ? '+' : ''}${e.toFixed(2)}°`;
+    };
+    const side = e => Math.abs(e) < 0.05 ? t('negl') : e > 0 ? t('low') : t('high');
+    const limLine = (type, l) => `${t('lim_word')} ±${l.limit == null ? '0.75° × sec φ' : l.limit.toFixed(2) + '°'} · ` +
+      (l.limit == null ? t('lim_lat') : `<b class="${l.over ? 'over' : ''}">${l.over ? t('lim_over') : t('lim_ok')}</b>`) + `<br>${t('lim_ref_' + type)}`;
+    const limWarns = [];
+    let errHtml = '', gyroLim = null, big = false;
+    if (brgOk) {
+      const e = Astro.compassError(r.zn, brg); gyroLim = Astro.compassLimit('gyro', e, p.lat);
+      errHtml += box(t('gyro_title'), e, [`${calc(brg)} · ${side(e)}`, limLine('gyro', gyroLim)]);
+      if (gyroLim.over) limWarns.push(['bad', t('w_lim_gyro')(Math.abs(e).toFixed(2), gyroLim.limit.toFixed(2))]);
+      big = Math.abs(e) > 5;
+    } else if (!Number.isNaN(brg)) errHtml += box(t('gyro_title'), null, [t('brg_range')]);
+    const num = i => $(i).validity.badInput ? -1 : $(i).value.trim() === '' ? NaN : parseFloat($(i).value); // gõ sai → -1 → báo lỗi
+    const mb = num('mbrg'), va = num('vari');
+    if (mb >= 0 && mb <= 360) {
+      const e = Astro.compassError(r.zn, mb);
+      if (va >= 0 && va <= 180) {
+        const v = $('varH').value === 'W' ? -va : va, d = Astro.compassError(e, v), l = Astro.compassLimit('mag', d, p.lat);
+        errHtml += box(t('dev_title'), d, [`Error: ${calc(mb)}`, `Dev = Error ${ew(e, 2)} − Var ${ew(v, 2)} = ${ew(d, 2)}`, limLine('mag', l)]);
+        if (l.over) limWarns.push(['bad', t('w_lim_mag')(Math.abs(d).toFixed(2), l.limit.toFixed(2))]);
+        big = big || Math.abs(d) > 5;
+      } else errHtml += box(t('mag_title'), e, [`${calc(mb)} · ${side(e)}`, t('lim_var')]);
+    } else if (!Number.isNaN(mb)) errHtml += box(t('mag_title'), null, [t('brg_range')]);
 
     const rows = [[t('t_gha'), dm(r.gha)], [t('t_dec'), decNS(r.dec)], [t('t_lha'), dm(r.lha)]];
     if (b.group === 'star') { rows.unshift([t('t_sha'), dm(r.sha)]); rows.unshift([t('t_aries'), dm(r.ghaAries)]); }
@@ -855,7 +896,8 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     if (r.hc < BELOW) warns.push(['bad', t('w_below')(dm(r.hc))]);
     else if (r.hc < 0) warns.push(['', t('w_near')(dm(r.hc))]);
     else if (r.hc > 30) warns.push(['', t('w_high')]);
-    if (brgOk && Math.abs(Astro.compassError(r.zn, brg)) > 5) warns.push(['bad', t('w_big')]);
+    warns.push(...limWarns);
+    if (big) warns.push(['bad', t('w_big')]);
     if (id === 'moon' && r.hc >= 0) warns.push(['', t('w_moon')]);
 
     out.innerHTML = `
@@ -872,7 +914,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
 
     // Thanh ghim: tên + Zn + Hc + Error (giờ đã nhập, không theo thanh trượt bản đồ)
     let pe = '—', pc = ''; if (!Number.isNaN(brg)) { pe = '0–360'; pc = 'bad'; } // có nhập mà sai → báo ngay trên thanh ghim
-    if (brgOk) { const e = Astro.compassError(r.zn, brg), s = Math.abs(e) < 0.05 ? '' : (e > 0 ? 'E' : 'W'); pe = `${Math.abs(e).toFixed(1)}°${s}`; pc = s.toLowerCase(); }
+    if (brgOk) { const e = Astro.compassError(r.zn, brg), s = Math.abs(e) < 0.05 ? '' : (e > 0 ? 'E' : 'W'); pe = `${Math.abs(e).toFixed(1)}°${s}`; pc = gyroLim.over ? 'bad' : s.toLowerCase(); }
     $('pinName').innerHTML = `<b>${b.name}</b> · UTC ${fmtHMS(tm.date).slice(11, 19)} ›`;
     $('pinZn').textContent = zn1(r.zn) + '°';
     $('pinHc').textContent = deg1(r.hc) + '°'; $('pinHc').className = r.hc < BELOW ? 'bad' : '';
@@ -1310,7 +1352,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     if (Array.isArray(a) && a.length === 7) { POS_IDS.concat('zd').forEach((id, i) => { $(id).value = a[i]; }); posNote = 'pos_last'; }
   } catch (e) {}
   POS_IDS.forEach(id => $(id).addEventListener('input', () => { if (gpsStop) gpsStop(); posNote = ''; setGpsStatus('info', ''); }));
-  ['latD', 'latM', 'latH', 'lonD', 'lonM', 'lonH', 'utcDate', 'utcTime', 'ztDate', 'ztTime', 'zd', 'body', 'brg']
+  ['latD', 'latM', 'latH', 'lonD', 'lonM', 'lonH', 'utcDate', 'utcTime', 'ztDate', 'ztTime', 'zd', 'body', 'brg', 'mbrg', 'vari', 'varH']
     .forEach(id => { $(id).addEventListener('input', render); $(id).addEventListener('change', render); });
   $('starFilter').addEventListener('input', e => { fillBodies(e.target.value, true); render(); });
   // ghi lịch sử khi người dùng chọn hẳn: chọn trong danh sách, hoặc gõ tìm xong rời ô tìm
@@ -1371,7 +1413,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
     // Có bản mới? So VERSION trong sw.js trên mạng với APP_VER của trang đang mở.
     // Kiểm tra lúc mở app, lúc quay lại app (từ nền) và lúc có mạng trở lại.
-    const APP_VER = 'azimuth-v39'; // luôn tăng cùng VERSION trong sw.js và astro.js?v=
+    const APP_VER = 'azimuth-v40'; // luôn tăng cùng VERSION trong sw.js và astro.js?v=
     const checkUpdate = async () => {
       if (!navigator.onLine || document.hidden) return;
       try {
