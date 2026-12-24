@@ -179,14 +179,14 @@
   .logo{background:linear-gradient(150deg,rgba(255,255,255,.22),rgba(255,255,255,.05));border-color:rgba(255,255,255,.25)}
   /* Kính mờ thật chỉ dùng cho lớp nổi trên nội dung (thanh ghim, gợi ý) — đỡ nặng máy */
   @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
-    html:not(.noglass){--g-card:linear-gradient(150deg,rgba(255,255,255,.13),rgba(255,255,255,.04) 45%,rgba(255,255,255,.07)),rgba(6,12,30,.42);--g-pin:rgba(9,17,40,.62);--g-list:rgba(9,17,40,.86)}
+    html:not(.noglass){--g-card:linear-gradient(150deg,rgba(255,255,255,.13),rgba(255,255,255,.04) 45%,rgba(255,255,255,.07)),rgba(6,12,30,.42);--g-pin:rgba(9,17,40,.62);--g-list:rgba(9,17,40,.86);--g-night:rgba(14,0,0,.88)}
     html:not(.noglass) :is(#pin,#starList){-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%)}
   }
   #pin,#starList{background:var(--g-pin,#0E1223);border-color:rgba(255,255,255,.22)}
   #pin{border-radius:0 0 22px 22px;box-shadow:inset 0 -1px 0 rgba(255,255,255,.14),0 10px 30px rgba(0,0,0,.4)} #pin .pn{border-radius:0;background:none;box-shadow:none;padding:0}
   #starList{background:var(--g-list,#0E1223);border-radius:20px} #starList div{border-radius:14px} #starList div[aria-selected="true"]{background:rgba(255,255,255,.14);box-shadow:none}
   /* Night mode: giữ dáng kính nhưng chỉ đỏ/đen, không có ánh trắng */
-  body.night :is(section.card,#pin,#starList),body.night #gate .box{background:rgba(14,0,0,.88);border-color:#4a0d0d;box-shadow:inset 0 1px 0 rgba(255,60,60,.25)}
+  body.night :is(section.card,#pin,#starList),body.night #gate .box{background:var(--g-night,#0e0000);border-color:#4a0d0d;box-shadow:inset 0 1px 0 rgba(255,60,60,.25)}
   body.night :is(input,select,.tabs,.kpi,.warn,#resTable,#pin .pk){background:#120000;border-color:#4a0d0d;box-shadow:none}
   body.night :is(button,.logo){background:linear-gradient(180deg,#2a0606,#140000);border-color:#5a1414;box-shadow:inset 0 1px 0 rgba(255,60,60,.25)}
   body.night .tabs button:not([aria-selected="true"],[aria-pressed="true"]),body.night #pin .pn,body.night #pin .pb input{background:none;box-shadow:none}
@@ -215,7 +215,7 @@
   /* Tắt kính: nền đặc, bỏ nền màu cho nhẹ máy */
   html.noglass body::before{display:none}
   @media (prefers-reduced-transparency:reduce){
-    html:not(.noglass){--g-card:initial;--g-pin:initial;--g-list:initial}
+    html:not(.noglass){--g-card:initial;--g-pin:initial;--g-list:initial;--g-night:initial}
     html:not(.noglass) :is(#pin,#starList){-webkit-backdrop-filter:none;backdrop-filter:none}
   }
   @media (prefers-reduced-motion:reduce){*::before,*::after{transition:none!important}}
@@ -472,10 +472,10 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     </details>
   </section>
 </main>
-<footer class="sign"><label class="sw"><input type="checkbox" role="switch" id="fx" checked><i></i><span data-i18n="fx"></span></label><br>© 2026 Khang Dang &middot; v1.9</footer>
+<footer class="sign"><label class="sw"><input type="checkbox" role="switch" id="fx" checked><i></i><span data-i18n="fx"></span></label><br>© 2026 Khang Dang &middot; v1.9.1</footer>
 <button id="updBar" data-i18n="upd" hidden></button>
 
-<script src="astro.js?v=35"></script><!-- ?v= luôn cùng số với VERSION trong sw.js -->
+<script src="astro.js?v=36"></script><!-- ?v= luôn cùng số với VERSION trong sw.js -->
 <script>
 (function () {
   'use strict';
@@ -1322,7 +1322,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
     // Có bản mới? So VERSION trong sw.js trên mạng với APP_VER của trang đang mở.
     // Kiểm tra lúc mở app, lúc quay lại app (từ nền) và lúc có mạng trở lại.
-    const APP_VER = 'azimuth-v35'; // luôn tăng cùng VERSION trong sw.js và astro.js?v=
+    const APP_VER = 'azimuth-v36'; // luôn tăng cùng VERSION trong sw.js và astro.js?v=
     const checkUpdate = async () => {
       if (!navigator.onLine || document.hidden) return;
       try {
