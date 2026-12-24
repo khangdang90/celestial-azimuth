@@ -394,7 +394,8 @@
    *  mag:  5° — RightShip RISQ 3.0, câu 3.13 */
   function compassLimit(type, error, lat) {
     const limit = type === 'mag' ? 5 : Math.abs(lat) <= 60 ? 0.75 / cos(lat) : null;
-    return { limit, over: limit != null && Math.abs(error) > limit + 1e-9 };
+    // so theo 2 số lẻ như màn hình hiện, tránh báo "0.75° > 0.75°"
+    return { limit, over: limit != null && +Math.abs(error).toFixed(2) > +limit.toFixed(2) };
   }
 
   const api = { compute, compassError, compassLimit, sunRiseSet, skyPositions, CONSTELLATIONS, EXTRA, lineKey, BODIES, STARS, jdFromDate, nutation, gast, sun, moon, planet, starApparent, horizontal, norm360, DELTA_T };

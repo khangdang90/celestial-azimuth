@@ -67,7 +67,7 @@ console.log('Error Zn 125.4 / brg 124.9 =', A.compassError(125.4, 124.9).toFixed
 console.log('Error Zn 0.3 / brg 359.8 =', A.compassError(0.3, 359.8).toFixed(1), '(kỳ vọng +0.5 = E)');
 // Giới hạn sai số la bàn — [loại, Error, vĩ độ, vượt?, giới hạn]
 for (const [ty, e, la, over, lim] of [['gyro', 0.7, 0, false, 0.75], ['gyro', -0.8, 0, true, 0.75], ['gyro', 1.4, -60, false, 1.5], ['gyro', 3, 61, false, null],
-  ['mag', 5, 10, false, 5], ['mag', -5.1, 10, true, 5], ['mag', 6, 70, true, 5]]) {
+  ['gyro', 0.754, 0, false, 0.75], ['gyro', 0.756, 0, true, 0.75], ['mag', 5.004, 10, false, 5], ['mag', 5, 10, false, 5], ['mag', -5.1, 10, true, 5], ['mag', 6, 70, true, 5]]) {
   const r = A.compassLimit(ty, e, la);
   const ok = r.over === over && (lim === null ? r.limit === null : Math.abs(r.limit - lim) < 1e-6); if (!ok) fail++;
   console.log(`${ok ? 'OK  ' : 'FAIL'} giới hạn ${ty} error ${e} lat ${la}: ${r.over ? 'vượt' : 'không vượt'}`);
