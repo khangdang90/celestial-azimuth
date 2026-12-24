@@ -274,8 +274,9 @@ async function gateCredential(resp) {
 const visitSent = (async () => {
   try {
     if (!LOG_URL || !navigator.onLine || /^(localhost|127\.0\.0\.1)?$/.test(location.hostname) || sessionStorage.getItem('visit')) return;
-    await fetch(LOG_URL, { method: 'POST', mode: 'no-cors', keepalive: true, headers: { 'Content-Type': 'text/plain' }, body: '{"visit":1}' });
-    sessionStorage.setItem('visit', '1');
+    sessionStorage.setItem('visit', '1'); // ghi dấu trước khi gửi: tải lại trang lúc mạng chậm không đếm trùng
+    await fetch(LOG_URL, { method: 'POST', mode: 'no-cors', keepalive: true, headers: { 'Content-Type': 'text/plain' }, body: '{"visit":1}' })
+      .catch(() => sessionStorage.removeItem('visit'));
   } catch (e) {} // mạng lỗi: bỏ qua lượt này
 })();
 // Số người đã đăng nhập (Apps Script đếm email khác nhau trong Sheet) và số lượt truy cập — chỉ hiện cho chủ app.
@@ -363,6 +364,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7"/></svg>
         <span data-i18n="gps"></span>
       </button>
+      <button id="gpsUse" data-i18n="gps_use" hidden></button>
     </div>
     <div id="gpsStatus" class="status info" role="status" aria-live="polite"></div>
   </section>
@@ -492,10 +494,10 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     </details>
   </section>
 </main>
-<footer class="sign"><label class="sw"><input type="checkbox" role="switch" id="fx" checked><i></i><span data-i18n="fx"></span></label><br>© 2026 Khang Dang &middot; v1.11</footer>
+<footer class="sign"><label class="sw"><input type="checkbox" role="switch" id="fx" checked><i></i><span data-i18n="fx"></span></label><br>© 2026 Khang Dang &middot; v1.12</footer>
 <button id="updBar" data-i18n="upd" hidden></button>
 
-<script src="astro.js?v=38"></script><!-- ?v= luôn cùng số với VERSION trong sw.js -->
+<script src="astro.js?v=39"></script><!-- ?v= luôn cùng số với VERSION trong sw.js -->
 <script>
 (function () {
   'use strict';
@@ -541,6 +543,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
       gps_nosupport: 'Trình duyệt không hỗ trợ định vị. Hãy nhập tay.',
       gps_insecure: 'Trình duyệt chặn GPS khi mở file trực tiếp (file://). Dùng bản PWA đã cài (https) hoặc nhập tay.',
       gps_wait: 'Đang dò GPS, tối đa 3 phút… Ra chỗ thấy trời (cánh gà) và giữ màn hình sáng.', gps_stop: 'Dừng dò',
+      gps_rough: acc => `Mới có vị trí thô, sai số ±${acc} km. Vẫn đang dò tiếp để có vị trí chính xác hơn.`, gps_use: 'Dùng vị trí thô',
       gps_ok: (acc, t) => `Đã lấy: ±${acc} m lúc ${t} UTC. Có thể sửa tay.`,
       gps_low: (acc, t) => `Đã lấy: ±${acc} m lúc ${t} UTC — độ chính xác thấp (có thể là định vị Wi-Fi/cũ), kiểm tra lại với GPS tàu.`,
       gps_e1: 'Bị từ chối quyền vị trí. Cho phép trong cài đặt trình duyệt.',
@@ -608,6 +611,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
       gps_nosupport: 'Browser does not support geolocation. Enter manually.',
       gps_insecure: 'Browser blocks GPS when opened as a local file (file://). Use the installed PWA (https) or enter manually.',
       gps_wait: 'Searching for GPS, up to 3 minutes… Go where you can see the sky (bridge wing) and keep the screen on.', gps_stop: 'Stop',
+      gps_rough: acc => `Only a rough position so far, ±${acc} km. Still searching for a better one.`, gps_use: 'Use rough position',
       gps_ok: (acc, t) => `Fix: ±${acc} m at ${t} UTC. You can edit manually.`,
       gps_low: (acc, t) => `Fix: ±${acc} m at ${t} UTC — low accuracy (possibly Wi-Fi/old fix), check against ship's GPS.`,
       gps_e1: 'Location permission denied. Allow it in browser settings.',
@@ -650,7 +654,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     $('langBtn').textContent = t('lang_next'); $('langBtn').title = t('lang_title');
     $('nightBtn').title = t('night_title');
     fillBodies($('starFilter').value);
-    setGpsStatus('info', gpsStop ? t('gps_wait') : posNote ? t(posNote) : '');
+    setGpsStatus('info', gpsStop ? gpsMsg() : posNote ? t(posNote) : '');
     render();
   }
 
@@ -898,18 +902,21 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
   /* ---------- GPS ---------- */
   function setGpsStatus(cls, msg) { const s = $('gpsStatus'); s.className = 'status ' + cls; s.textContent = msg; }
   let gpsStop = null; // khác null = đang dò; gọi gpsStop() để dừng
+  let gpsCoarse = null; // vị trí sai số > 1 km (Wi-Fi): chỉ điền khi người dùng bấm "Dùng vị trí thô" hoặc hết 3 phút
+  const gpsMsg = () => gpsCoarse ? t('gps_rough')((gpsCoarse.coords.accuracy / 1000).toFixed(1)) : t('gps_wait');
   // Dò liên tục tối đa 3 phút: máy báo "chưa có vị trí" thì dò tiếp, chỉ dừng khi có vị trí, bị từ chối quyền, hết giờ hoặc người dùng dừng.
   function getGps() {
-    if (gpsStop) { const coarse = gpsStop(); if (coarse) useGps(coarse); else setGpsStatus('info', ''); return; } // bấm lần hai = dừng
+    if (gpsStop) { gpsStop(); setGpsStatus('info', posNote ? t(posNote) : ''); return; } // bấm lần hai = dừng, giữ nguyên ô nhập và lời nhắc cũ
     if (!('geolocation' in navigator)) return setGpsStatus('err', t('gps_nosupport'));
     if (!window.isSecureContext) return setGpsStatus('err', t('gps_insecure'));
     const t0 = Date.now(), label = $('gpsBtn').querySelector('span');
-    let watch, retry, coarse = null; // coarse: vị trí sai số > 1 km (Wi-Fi), chỉ dùng khi không có gì tốt hơn
+    let watch, retry;
+    gpsCoarse = null;
     const start = () => {
       const old = watch;
       watch = navigator.geolocation.watchPosition(pos => {
         if (!gpsStop) return;
-        if (pos.coords.accuracy > 1000) { coarse = pos; return; }
+        if (pos.coords.accuracy > 1000) { gpsCoarse = pos; $('gpsUse').hidden = false; setGpsStatus('info', gpsMsg()); return; }
         gpsStop(); useGps(pos);
       }, e => {
         if (!gpsStop) return;
@@ -920,14 +927,13 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     };
     const tick = () => {
       const s = Math.floor((Date.now() - t0) / 1000);
-      if (s >= 180) { const c = gpsStop(); if (c) useGps(c); else setGpsStatus('err', t('gps_e3') + t('gps_manual')); return; }
+      if (s >= 180) { gpsStop(); if (gpsCoarse) useGps(gpsCoarse); else setGpsStatus('err', t('gps_e3') + t('gps_manual')); return; }
       label.textContent = `${t('gps_stop')} · ${Math.floor(s / 60)}:${pad(s % 60)}`;
     };
     const timer = setInterval(tick, 1000);
     gpsStop = () => {
       clearInterval(timer); clearTimeout(retry); navigator.geolocation.clearWatch(watch);
-      gpsStop = null; label.textContent = t('gps');
-      return coarse;
+      gpsStop = null; label.textContent = t('gps'); $('gpsUse').hidden = true;
     };
     setGpsStatus('info', t('gps_wait')); tick(); start();
   }
@@ -1331,6 +1337,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
   $('tabZt').addEventListener('click', () => setMode('zt'));
   $('nowBtn').addEventListener('click', setNow);
   $('gpsBtn').addEventListener('click', getGps);
+  $('gpsUse').addEventListener('click', () => { gpsStop(); useGps(gpsCoarse); });
   $('nightBtn').addEventListener('click', toggleNight);
   // Bật / tắt hiệu ứng kính, nhớ cho lần sau
   $('fx').checked = !document.documentElement.classList.contains('noglass');
@@ -1364,7 +1371,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
     // Có bản mới? So VERSION trong sw.js trên mạng với APP_VER của trang đang mở.
     // Kiểm tra lúc mở app, lúc quay lại app (từ nền) và lúc có mạng trở lại.
-    const APP_VER = 'azimuth-v38'; // luôn tăng cùng VERSION trong sw.js và astro.js?v=
+    const APP_VER = 'azimuth-v39'; // luôn tăng cùng VERSION trong sw.js và astro.js?v=
     const checkUpdate = async () => {
       if (!navigator.onLine || document.hidden) return;
       try {
