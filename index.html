@@ -110,6 +110,8 @@
   .kpi .v{font-family:var(--mono);font-size:28px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.2}
   .kpi .s{font-family:var(--mono);font-size:13px;color:var(--fg2)}
   .kpi.err-box{grid-column:span 2} .kpi .s .over{color:var(--err)}
+  .kpi .law{margin-top:8px;padding:8px 10px;border-left:3px solid var(--accent);border-radius:6px;background:rgba(255,255,255,.07);font-family:var(--sans);font-size:14px;line-height:1.45;color:var(--fg)}
+  .kpi .law b{display:block;font-size:15px} body.night .kpi .law{background:#240404}
   .kpi.err-box .v.e{color:var(--east)} .kpi.err-box .v.w{color:var(--west)}
   table{width:100%;border-collapse:collapse;font-size:14px}
   td{padding:7px 4px;border-bottom:1px solid var(--border)}
@@ -500,10 +502,10 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     </details>
   </section>
 </main>
-<footer class="sign"><label class="sw"><input type="checkbox" role="switch" id="fx" checked><i></i><span data-i18n="fx"></span></label><br>© 2026 Khang Dang &middot; v1.13</footer>
+<footer class="sign"><label class="sw"><input type="checkbox" role="switch" id="fx" checked><i></i><span data-i18n="fx"></span></label><br>© 2026 Khang Dang &middot; v1.14</footer>
 <button id="updBar" data-i18n="upd" hidden></button>
 
-<script src="astro.js?v=40"></script><!-- ?v= luôn cùng số với VERSION trong sw.js -->
+<script src="astro.js?v=41"></script><!-- ?v= luôn cùng số với VERSION trong sw.js -->
 <script>
 (function () {
   'use strict';
@@ -537,7 +539,8 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
       e_dt: 'Nhập ngày và giờ.', e_time: 'Giờ không hợp lệ — nhập dạng 24h hh:mm:ss (vd 19:05:30 hoặc 190530).',
       e_zd: 'ZD không hợp lệ (−14 … +12).',
       var_ph: 'vd 1.5', gyro_title: 'Gyro Error (Sai số la bàn con quay)', dev_title: 'Deviation (Độ lệch riêng la bàn từ)', mag_title: 'Magnetic Compass Error (Sai số la bàn từ)',
-      lim_ref_gyro: 'IMO Res. A.424(XI), Annex, 5.1.2', lim_ref_mag: 'RightShip RISQ 3.0, câu 3.13',
+      lim_ref_gyro: 'IMO Res. A.424(XI), Annex, 5.1.2', lim_ref_mag: 'RightShip RISQ 3.0, câu 3.13', lim_basis: 'Căn cứ',
+      lim_req_gyro: 'Tiêu chuẩn tính năng la bàn con quay: settle point error không quá 0.75° × sec(vĩ độ), áp dụng tới vĩ độ 60°.', lim_req_mag: 'Deviation quá 5° ở bất kỳ hướng nào thì la bàn từ phải được khử độ lệch (adjustment).',
       lim_word: 'Giới hạn', lim_ok: 'trong giới hạn', lim_over: 'VƯỢT GIỚI HẠN',
       lim_var: 'Nhập Variation (0 – 180°) để tính Deviation và so với giới hạn 5°.', lim_lat: 'điều khoản chỉ áp dụng tới vĩ độ 60°, không so được ở vĩ độ này',
       w_lim_gyro: (v, l) => `<b>Vượt giới hạn:</b> Gyro Error ${v}° > ${l}°. Đo lại, kiểm tra hiệu chỉnh tốc độ/vĩ độ (speed/latitude correction) và so repeater với la bàn chủ (master gyro).`,
@@ -613,7 +616,8 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
       e_dt: 'Enter date and time.', e_time: 'Invalid time — use 24h hh:mm:ss (e.g. 19:05:30 or 190530).',
       e_zd: 'Invalid ZD (−14 … +12).',
       var_ph: 'e.g. 1.5', gyro_title: 'Gyro Error', dev_title: 'Deviation (magnetic compass)', mag_title: 'Magnetic Compass Error',
-      lim_ref_gyro: 'IMO Res. A.424(XI), Annex, 5.1.2', lim_ref_mag: 'RightShip RISQ 3.0, question 3.13',
+      lim_ref_gyro: 'IMO Res. A.424(XI), Annex, 5.1.2', lim_ref_mag: 'RightShip RISQ 3.0, question 3.13', lim_basis: 'Basis',
+      lim_req_gyro: 'Gyro-compass performance standards: settle point error not more than 0.75° × sec(latitude), up to latitude 60°.', lim_req_mag: 'If Deviation is more than 5° on any heading, the magnetic compass must be adjusted.',
       lim_word: 'Limit', lim_ok: 'within limit', lim_over: 'LIMIT EXCEEDED',
       lim_var: 'Enter Variation (0 – 180°) to get Deviation and compare it with the 5° limit.', lim_lat: 'the clause applies only up to latitude 60°, no comparison at this latitude',
       w_lim_gyro: (v, l) => `<b>Limit exceeded:</b> Gyro Error ${v}° > ${l}°. Observe again, check the speed/latitude correction and compare the repeater with the master gyro.`,
@@ -860,7 +864,8 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     };
     const side = e => Math.abs(e) < 0.05 ? t('negl') : e > 0 ? t('low') : t('high');
     const limLine = (type, l) => `${t('lim_word')} ±${l.limit == null ? '0.75° × sec φ' : l.limit.toFixed(2) + '°'} · ` +
-      (l.limit == null ? t('lim_lat') : `<b class="${l.over ? 'over' : ''}">${l.over ? t('lim_over') : t('lim_ok')}</b>`) + `<br>${t('lim_ref_' + type)}`;
+      (l.limit == null ? t('lim_lat') : `<b class="${l.over ? 'over' : ''}">${l.over ? t('lim_over') : t('lim_ok')}</b>`) +
+      `<div class="law"><b>${t('lim_basis')}: ${t('lim_ref_' + type)}</b>${t('lim_req_' + type)}</div>`;
     const limWarns = [];
     let errHtml = '', gyroLim = null, big = false;
     if (brgOk) {
@@ -1413,7 +1418,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
     // Có bản mới? So VERSION trong sw.js trên mạng với APP_VER của trang đang mở.
     // Kiểm tra lúc mở app, lúc quay lại app (từ nền) và lúc có mạng trở lại.
-    const APP_VER = 'azimuth-v40'; // luôn tăng cùng VERSION trong sw.js và astro.js?v=
+    const APP_VER = 'azimuth-v41'; // luôn tăng cùng VERSION trong sw.js và astro.js?v=
     const checkUpdate = async () => {
       if (!navigator.onLine || document.hidden) return;
       try {
