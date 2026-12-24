@@ -65,6 +65,13 @@ for (const [b, jd, lon, lat, az, el] of HZ) {
 // Sai số la bàn
 console.log('Error Zn 125.4 / brg 124.9 =', A.compassError(125.4, 124.9).toFixed(1), '(kỳ vọng +0.5 = E)');
 console.log('Error Zn 0.3 / brg 359.8 =', A.compassError(0.3, 359.8).toFixed(1), '(kỳ vọng +0.5 = E)');
+// Giới hạn sai số la bàn — [loại, Error, vĩ độ, vượt?, giới hạn]
+for (const [ty, e, la, over, lim] of [['gyro', 0.7, 0, false, 0.75], ['gyro', -0.8, 0, true, 0.75], ['gyro', 1.4, -60, false, 1.5], ['gyro', 3, 61, false, null],
+  ['mag', 5, 10, false, 5], ['mag', -5.1, 10, true, 5], ['mag', 6, 70, true, 5]]) {
+  const r = A.compassLimit(ty, e, la);
+  const ok = r.over === over && (lim === null ? r.limit === null : Math.abs(r.limit - lim) < 1e-6); if (!ok) fail++;
+  console.log(`${ok ? 'OK  ' : 'FAIL'} giới hạn ${ty} error ${e} lat ${la}: ${r.over ? 'vượt' : 'không vượt'}`);
+}
 // Mặt Trời mọc/lặn so với USNO (aa.usno.navy.mil, lấy 2026-12-23) — [ngày địa phương, lat, lon, múi giờ, mọc, lặn]
 const hm = ms => new Date(ms + 30000).toISOString().slice(11, 16);
 for (const [d, la, lo, z, rise, set] of [['2026-12-23', 10.75, 106.7, 7, '06:07', '17:37'], ['2026-06-21', 51.4779, 0, 0, '03:43', '20:21'], ['2026-12-23', -33.87, 151.21, 10, '04:42', '19:06'], ['2027-12-01', 66, 25, 2, '10:06', '14:12']]) {
