@@ -79,8 +79,9 @@
   button svg{width:18px;height:18px;flex:none}
   #nightBtn{min-width:44px;justify-content:center}
   #langBtn{font-weight:700;min-width:48px;font-family:var(--mono)}
-  #userCount{display:flex;align-items:center;gap:4px;min-height:44px;text-decoration:none;color:var(--fg2);font-family:var(--mono);font-size:14px;white-space:nowrap}
-  #userCount[hidden]{display:none} #userCount svg{width:18px;height:18px} #userCount b{color:var(--accent)}
+  #userCount{display:flex;flex-direction:column;justify-content:center;gap:2px;min-height:44px;text-decoration:none;color:var(--fg2);font-family:var(--mono);font-size:14px;white-space:nowrap}
+  #userCount span{display:flex;align-items:center;gap:4px}
+  #userCount[hidden],#visitCount[hidden]{display:none} #userCount svg{width:16px;height:16px} #userCount b{color:var(--accent)}
   .tabs{display:flex;gap:4px;background:var(--muted);border-radius:10px;padding:4px;margin-bottom:12px}
   .tabs button{flex:1;border:none;background:transparent}
   .tabs button[aria-selected="true"],.tabs button[aria-pressed="true"]{background:var(--card);box-shadow:0 0 0 1px var(--border);font-weight:600}
@@ -268,7 +269,16 @@ async function gateCredential(resp) {
     showUserCount();
   } catch (e) { gateMsg(gateT().fail, true); }
 }
-// Số người đã đăng nhập (Apps Script đếm email khác nhau trong Sheet) — chỉ hiện cho chủ app.
+// Mỗi lần mở app khi có mạng = 1 lượt truy cập. Chỉ gửi "+1", không gửi email hay thông tin máy.
+// Tải lại trang trong cùng một lần mở không tính thêm; chạy thử trên máy (localhost) không tính.
+const visitSent = (async () => {
+  try {
+    if (!LOG_URL || !navigator.onLine || /^(localhost|127\.0\.0\.1)?$/.test(location.hostname) || sessionStorage.getItem('visit')) return;
+    await fetch(LOG_URL, { method: 'POST', mode: 'no-cors', keepalive: true, headers: { 'Content-Type': 'text/plain' }, body: '{"visit":1}' });
+    sessionStorage.setItem('visit', '1');
+  } catch (e) {} // mạng lỗi: bỏ qua lượt này
+})();
+// Số người đã đăng nhập (Apps Script đếm email khác nhau trong Sheet) và số lượt truy cập — chỉ hiện cho chủ app.
 // OWNER: SHA-256 email chủ app. Offline thì hiện số lấy được lần trước.
 const OWNER = '11efa95936cd3f2b2821348c68d6236cf953e54af2790244a3f3e431c7590e8d';
 async function showUserCount() {
@@ -276,11 +286,21 @@ async function showUserCount() {
     const a = JSON.parse(localStorage.getItem('auth') || 'null');
     if (!a || !a.email || await sha256(a.email) !== OWNER) return;
     const el = document.getElementById('userCount');
-    const put = n => { el.querySelector('b').textContent = n; el.title = gateT() === GATE_TXT.vi ? 'Số người đã đăng nhập — bấm để mở Google Sheet' : 'Signed-in users — open Google Sheet'; el.setAttribute('aria-label', `${n} · ${el.title}`); el.hidden = false; };
-    const last = localStorage.getItem('userCount'); if (last) put(last);
+    const put = (n, v) => {
+      const vi = gateT() === GATE_TXT.vi, box = document.getElementById('visitCount');
+      el.querySelector('b').textContent = n; el.hidden = false;
+      box.querySelector('b').textContent = v; box.hidden = !v; // Apps Script bản cũ chưa trả số lượt → chỉ hiện số người
+      el.title = (vi ? `${n} người đã đăng nhập` : `${n} signed-in users`) + (v ? (vi ? `, ${v} lượt truy cập` : `, ${v} visits`) : '') + (vi ? ' — bấm để mở Google Sheet' : ' — open Google Sheet');
+      el.setAttribute('aria-label', el.title);
+    };
+    const last = localStorage.getItem('userCount'); if (last) put(last, localStorage.getItem('visitCount') || '');
     if (!LOG_URL || !navigator.onLine) return;
+    await visitSent; // gửi lượt này xong mới hỏi số, để số hiện ra đã gồm cả nó
     const r = await (await fetch(LOG_URL, { cache: 'no-store' })).json();
-    if (Number.isFinite(r.users)) { put(r.users); localStorage.setItem('userCount', r.users); }
+    if (Number.isFinite(r.users)) {
+      const v = Number.isFinite(r.visits) ? r.visits : '';
+      put(r.users, v); localStorage.setItem('userCount', r.users); localStorage.setItem('visitCount', v);
+    }
   } catch (e) {} // chưa cập nhật Apps Script / mất mạng → giữ nguyên
 }
 addEventListener('DOMContentLoaded', showUserCount);
@@ -309,7 +329,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
 <header>
   <i class="logo" aria-hidden="true"><svg viewBox="0 0 58 48"><path d="M7 5v37h30V5"/><circle cx="22.5" cy="28" r="6.5"/><path d="M29 21.5v13M37 25l12-20M40.5 19.5 53 42"/></svg></i>
   <h1>Celestial Azimuth<small data-i18n="subtitle"></small></h1>
-  <a id="userCount" href="https://docs.google.com/spreadsheets/d/1yyS8Lk4bCHp1D8bzc22jmaTd_aQ8pTHlbIbsJEwrtPM/edit" target="_blank" rel="noopener" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/></svg><b></b></a>
+  <a id="userCount" href="https://docs.google.com/spreadsheets/d/1yyS8Lk4bCHp1D8bzc22jmaTd_aQ8pTHlbIbsJEwrtPM/edit" target="_blank" rel="noopener" hidden><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/></svg><b></b></span><span id="visitCount" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><b></b></span></a>
   <button id="langBtn" aria-label="Language"></button>
   <button id="nightBtn" class="icon" aria-pressed="false">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
@@ -472,10 +492,10 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     </details>
   </section>
 </main>
-<footer class="sign"><label class="sw"><input type="checkbox" role="switch" id="fx" checked><i></i><span data-i18n="fx"></span></label><br>© 2026 Khang Dang &middot; v1.9.1</footer>
+<footer class="sign"><label class="sw"><input type="checkbox" role="switch" id="fx" checked><i></i><span data-i18n="fx"></span></label><br>© 2026 Khang Dang &middot; v1.10</footer>
 <button id="updBar" data-i18n="upd" hidden></button>
 
-<script src="astro.js?v=36"></script><!-- ?v= luôn cùng số với VERSION trong sw.js -->
+<script src="astro.js?v=37"></script><!-- ?v= luôn cùng số với VERSION trong sw.js -->
 <script>
 (function () {
   'use strict';
@@ -1322,7 +1342,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
     // Có bản mới? So VERSION trong sw.js trên mạng với APP_VER của trang đang mở.
     // Kiểm tra lúc mở app, lúc quay lại app (từ nền) và lúc có mạng trở lại.
-    const APP_VER = 'azimuth-v36'; // luôn tăng cùng VERSION trong sw.js và astro.js?v=
+    const APP_VER = 'azimuth-v37'; // luôn tăng cùng VERSION trong sw.js và astro.js?v=
     const checkUpdate = async () => {
       if (!navigator.onLine || document.hidden) return;
       try {
