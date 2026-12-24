@@ -343,8 +343,8 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     <button class="pn" id="pinName" aria-label="Result"></button>
     <div class="pk"><i>Zn</i><span id="pinZn">—</span></div>
     <div class="pk"><i>Hc</i><span id="pinHc">—</span></div>
-    <label class="pk pb"><i>Brg °</i><input id="pinBrg" type="number" inputmode="decimal" min="0" max="360" step="0.1" placeholder="—"></label>
-    <div class="pk"><i>Error</i><span id="pinErr">—</span></div>
+    <label class="pk pb"><i>Gyro °</i><input id="pinBrg" type="number" inputmode="decimal" min="0" max="360" step="0.1" placeholder="—"></label>
+    <div class="pk"><i id="pinErrLbl">Gyro Err</i><span id="pinErr">—</span></div>
 </div>
 
 <main>
@@ -502,10 +502,10 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     </details>
   </section>
 </main>
-<footer class="sign"><label class="sw"><input type="checkbox" role="switch" id="fx" checked><i></i><span data-i18n="fx"></span></label><br>© 2026 Khang Dang &middot; v1.14</footer>
+<footer class="sign"><label class="sw"><input type="checkbox" role="switch" id="fx" checked><i></i><span data-i18n="fx"></span></label><br>© 2026 Khang Dang &middot; v1.15</footer>
 <button id="updBar" data-i18n="upd" hidden></button>
 
-<script src="astro.js?v=41"></script><!-- ?v= luôn cùng số với VERSION trong sw.js -->
+<script src="astro.js?v=42"></script><!-- ?v= luôn cùng số với VERSION trong sw.js -->
 <script>
 (function () {
   'use strict';
@@ -555,6 +555,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
       w_below: hc => `Thiên thể đang <b>dưới chân trời</b> (Hc ${hc}) — không quan sát được.`,
       w_near: hc => `Thiên thể sát chân trời (Hc ${hc}). Khúc xạ nâng ảnh lên khoảng 0.5° nên vẫn có thể nhìn thấy.`,
       w_high: 'Hc > 30°: phương vị đo kém chính xác (khó ngắm, ảnh hưởng nghiêng tàu). Nên chọn thiên thể thấp hơn.',
+      w_mag_big: 'Compass Error của la bàn từ > 30° (còn gồm Variation) — kiểm tra lại: đúng số đọc? đúng thiên thể? đúng giờ UTC/ZD? đúng vị trí?',
       w_big: 'Sai số > 5° — kiểm tra lại: đúng thiên thể? đúng giờ UTC/ZD? đúng vị trí?',
       w_moon: 'Hc của Mặt Trăng đã hiệu chỉnh parallax (tâm Trăng, tại mặt đất).',
       gps_nosupport: 'Trình duyệt không hỗ trợ định vị. Hãy nhập tay.',
@@ -632,6 +633,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
       w_below: hc => `Body is <b>below the horizon</b> (Hc ${hc}) — not observable.`,
       w_near: hc => `Body is on the horizon (Hc ${hc}). Refraction lifts it by about 0.5°, so it may still be visible.`,
       w_high: 'Hc > 30°: observed bearing is less accurate (hard to sight, affected by ship tilt). Prefer a lower body.',
+      w_mag_big: 'Magnetic Compass Error > 30° (Variation included) — check: correct reading? correct body? correct UTC/ZD? correct position?',
       w_big: 'Error > 5° — check: correct body? correct UTC/ZD? correct position?',
       w_moon: "Moon's Hc is corrected for parallax (centre of Moon, observer on Earth's surface).",
       gps_nosupport: 'Browser does not support geolocation. Enter manually.',
@@ -853,9 +855,9 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     const brgOk = !Number.isNaN(brg) && brg >= 0 && brg <= 360; // 360 = Bắc
 
     // Hai ô kết quả: Gyro Error và (la bàn từ) Deviation = Compass Error − Variation, kèm giới hạn và điều khoản
-    const ew = (x, n) => `${Math.abs(x).toFixed(n)}°` + (Math.abs(x) < 0.05 ? '' : x > 0 ? ' E' : ' W');
+    const ew = (x, n) => `${Math.abs(x).toFixed(n)}°` + (Math.abs(x) < 0.5 * 10 ** -n ? '' : x > 0 ? ' E' : ' W'); // bỏ E/W chỉ khi số hiện ra là 0
     const box = (title, val, lines) => `<div class="kpi err-box"><div class="k">${title}</div>
-          <div class="v ${val == null || Math.abs(val) < 0.05 ? '' : val > 0 ? 'e' : 'w'}">${val == null ? '—' : ew(val, 1)}</div>${lines.map(l => `<div class="s">${l}</div>`).join('')}</div>`;
+          <div class="v ${val == null || Math.abs(val) < 0.005 ? '' : val > 0 ? 'e' : 'w'}">${val == null ? '—' : ew(val, 2)}</div>${lines.filter(Boolean).map(l => `<div class="s">${l}</div>`).join('')}</div>`;
     const calc = b => { // "Zn − Bearing = Error"
       const e = Astro.compassError(r.zn, b);
       const wrap = r.zn - b % 360; // hai phương vị nằm hai bên hướng Bắc → cộng 360 vào số nhỏ
@@ -863,15 +865,19 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
       return `Zn ${znTxt}° − ${brgTxt}° = ${e >= 0 ? '+' : ''}${e.toFixed(2)}°`;
     };
     const side = e => Math.abs(e) < 0.05 ? t('negl') : e > 0 ? t('low') : t('high');
-    const limLine = (type, l) => `${t('lim_word')} ±${l.limit == null ? '0.75° × sec φ' : l.limit.toFixed(2) + '°'} · ` +
+    // null = không so: thiên thể dưới chân trời (không ngắm được, số nhập có chỗ sai) hoặc mạng chậm còn astro.js cũ
+    const limOf = (type, x) => r.hc < BELOW || !Astro.compassLimit ? null : Astro.compassLimit(type, x, p.lat);
+    const limLine = (type, l) => !l ? '' : `${t('lim_word')} ±${l.limit == null ? '0.75° × sec φ' : l.limit.toFixed(2) + '°'} · ` +
       (l.limit == null ? t('lim_lat') : `<b class="${l.over ? 'over' : ''}">${l.over ? t('lim_over') : t('lim_ok')}</b>`) +
       `<div class="law"><b>${t('lim_basis')}: ${t('lim_ref_' + type)}</b>${t('lim_req_' + type)}</div>`;
     const limWarns = [];
-    let errHtml = '', gyroLim = null, big = false;
+    let errHtml = '', big = false;
+    let pinLbl = 'Gyro Err', pinVal = null, pinLim = null; // số hiện ở ô sai số trên thanh ghim
     if (brgOk) {
-      const e = Astro.compassError(r.zn, brg); gyroLim = Astro.compassLimit('gyro', e, p.lat);
-      errHtml += box(t('gyro_title'), e, [`${calc(brg)} · ${side(e)}`, limLine('gyro', gyroLim)]);
-      if (gyroLim.over) limWarns.push(['bad', t('w_lim_gyro')(Math.abs(e).toFixed(2), gyroLim.limit.toFixed(2))]);
+      const e = Astro.compassError(r.zn, brg), l = limOf('gyro', e);
+      errHtml += box(t('gyro_title'), e, [`${calc(brg)} · ${side(e)}`, limLine('gyro', l)]);
+      if (l && l.over) limWarns.push(['bad', t('w_lim_gyro')(Math.abs(e).toFixed(2), l.limit.toFixed(2))]);
+      pinVal = e; pinLim = l;
       big = Math.abs(e) > 5;
     } else if (!Number.isNaN(brg)) errHtml += box(t('gyro_title'), null, [t('brg_range')]);
     const num = i => $(i).validity.badInput ? -1 : $(i).value.trim() === '' ? NaN : parseFloat($(i).value); // gõ sai → -1 → báo lỗi
@@ -879,11 +885,16 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     if (mb >= 0 && mb <= 360) {
       const e = Astro.compassError(r.zn, mb);
       if (va >= 0 && va <= 180) {
-        const v = $('varH').value === 'W' ? -va : va, d = Astro.compassError(e, v), l = Astro.compassLimit('mag', d, p.lat);
+        const v = $('varH').value === 'W' ? -va : va, d = Astro.compassError(e, v), l = limOf('mag', d);
         errHtml += box(t('dev_title'), d, [`Error: ${calc(mb)}`, `Dev = Error ${ew(e, 2)} − Var ${ew(v, 2)} = ${ew(d, 2)}`, limLine('mag', l)]);
-        if (l.over) limWarns.push(['bad', t('w_lim_mag')(Math.abs(d).toFixed(2), l.limit.toFixed(2))]);
+        if (l && l.over) limWarns.push(['bad', t('w_lim_mag')(Math.abs(d).toFixed(2), l.limit.toFixed(2))]);
         big = big || Math.abs(d) > 5;
-      } else errHtml += box(t('mag_title'), e, [`${calc(mb)} · ${side(e)}`, t('lim_var')]);
+        if (Number.isNaN(brg)) { pinLbl = 'Mag Dev'; pinVal = d; pinLim = l; } // chỉ đo la bàn từ
+      } else {
+        errHtml += box(t('mag_title'), e, [`${calc(mb)} · ${side(e)}`, t('lim_var')]);
+        if (Math.abs(e) > 30) limWarns.push(['bad', t('w_mag_big')]); // Error còn gồm Variation nên ngưỡng rộng hơn 5°
+        if (Number.isNaN(brg)) { pinLbl = 'Mag Err'; pinVal = e; }
+      }
     } else if (!Number.isNaN(mb)) errHtml += box(t('mag_title'), null, [t('brg_range')]);
 
     const rows = [[t('t_gha'), dm(r.gha)], [t('t_dec'), decNS(r.dec)], [t('t_lha'), dm(r.lha)]];
@@ -918,8 +929,10 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
       <table>${rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</table>`;
 
     // Thanh ghim: tên + Zn + Hc + Error (giờ đã nhập, không theo thanh trượt bản đồ)
-    let pe = '—', pc = ''; if (!Number.isNaN(brg)) { pe = '0–360'; pc = 'bad'; } // có nhập mà sai → báo ngay trên thanh ghim
-    if (brgOk) { const e = Astro.compassError(r.zn, brg), s = Math.abs(e) < 0.05 ? '' : (e > 0 ? 'E' : 'W'); pe = `${Math.abs(e).toFixed(1)}°${s}`; pc = gyroLim.over ? 'bad' : s.toLowerCase(); }
+    let pe = '—', pc = '';
+    if (pinVal != null) { const w = Math.abs(pinVal) < 0.05 ? '' : pinVal > 0 ? 'E' : 'W'; pe = `${Math.abs(pinVal).toFixed(1)}°${w}`; pc = pinLim && pinLim.over ? 'bad' : w.toLowerCase(); }
+    else if (!Number.isNaN(brg) || !Number.isNaN(mb)) { pe = '0–360'; pc = 'bad'; if (Number.isNaN(brg)) pinLbl = 'Mag Err'; } // có nhập mà sai → báo ngay trên thanh ghim
+    $('pinErrLbl').textContent = pinLbl;
     $('pinName').innerHTML = `<b>${b.name}</b> · UTC ${fmtHMS(tm.date).slice(11, 19)} ›`;
     $('pinZn').textContent = zn1(r.zn) + '°';
     $('pinHc').textContent = deg1(r.hc) + '°'; $('pinHc').className = r.hc < BELOW ? 'bad' : '';
@@ -1418,7 +1431,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
     // Có bản mới? So VERSION trong sw.js trên mạng với APP_VER của trang đang mở.
     // Kiểm tra lúc mở app, lúc quay lại app (từ nền) và lúc có mạng trở lại.
-    const APP_VER = 'azimuth-v41'; // luôn tăng cùng VERSION trong sw.js và astro.js?v=
+    const APP_VER = 'azimuth-v42'; // luôn tăng cùng VERSION trong sw.js và astro.js?v=
     const checkUpdate = async () => {
       if (!navigator.onLine || document.hidden) return;
       try {
