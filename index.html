@@ -128,7 +128,9 @@
   details.more[open] > summary::before{transform:rotate(90deg)}
   details.inst{margin:0} details.inst > summary h2{margin:0}
   /* Sky view */
-  #skyCard,#installCard{grid-column:1/-1}
+  #skyCard,#refCard,#installCard{grid-column:1/-1}
+  #refCard{scroll-margin-top:150px} .ref .row{margin-top:10px} .ref + .ref{margin-top:18px;padding-top:14px;border-top:1px solid var(--border)} .ref ul{margin:6px 0;padding-left:20px} .ref a,.kpi .law a{color:var(--accent)} .ref a{word-break:break-word}
+  #refImg{display:block;max-width:100%;margin-top:12px;border-radius:12px} #refImg[hidden]{display:none} body.night #refImg{filter:grayscale(1) sepia(1) saturate(20) hue-rotate(-50deg) brightness(.5)}
   .install ol{margin:0;padding-left:22px;line-height:1.7}
   .install li{margin-bottom:6px}
   .install a{color:var(--accent);word-break:break-all}
@@ -494,6 +496,21 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     </div>
   </section>
 
+  <!-- DẪN CHỨNG GIỚI HẠN SAI SỐ / REFERENCES: nội dung có sẵn trong app; file gốc do người dùng tự chọn, chỉ lưu trên máy -->
+  <section class="card" id="refCard" aria-labelledby="h-ref">
+    <details class="more inst" id="refMore">
+      <summary><h2 id="h-ref" data-i18n="h_ref"></h2></summary>
+      <div class="ref" data-doc="gyro"><div data-i18n="ref_gyro"></div>
+        <div class="row"><button data-act="open" class="primary" data-i18n="ref_open" hidden></button><button data-act="add" data-i18n="ref_add"></button><button data-act="del" data-i18n="ref_del" hidden></button></div></div>
+      <div class="ref" data-doc="mag"><div data-i18n="ref_mag"></div>
+        <div class="row"><button data-act="open" class="primary" data-i18n="ref_open" hidden></button><button data-act="add" data-i18n="ref_add"></button><button data-act="del" data-i18n="ref_del" hidden></button></div></div>
+      <input type="file" id="refFile" accept="application/pdf,image/*" hidden>
+      <div id="refStatus" class="status info" role="status"></div>
+      <img id="refImg" alt="" hidden>
+      <p class="note" data-i18n="ref_note"></p>
+    </details>
+  </section>
+
   <!-- CÀI ĐẶT / INSTALL -->
   <section class="card" id="installCard" aria-labelledby="h-inst">
     <details class="more inst">
@@ -502,10 +519,10 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     </details>
   </section>
 </main>
-<footer class="sign"><label class="sw"><input type="checkbox" role="switch" id="fx" checked><i></i><span data-i18n="fx"></span></label><br>© 2026 Khang Dang &middot; v1.16</footer>
+<footer class="sign"><label class="sw"><input type="checkbox" role="switch" id="fx" checked><i></i><span data-i18n="fx"></span></label><br>© 2026 Khang Dang &middot; v1.17</footer>
 <button id="updBar" data-i18n="upd" hidden></button>
 
-<script src="astro.js?v=43"></script><!-- ?v= luôn cùng số với VERSION trong sw.js -->
+<script src="astro.js?v=44"></script><!-- ?v= luôn cùng số với VERSION trong sw.js -->
 <script>
 (function () {
   'use strict';
@@ -584,6 +601,17 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
       comp_heading: h => `Hướng máy: ${h}° (đã cộng hiệu chỉnh) — giơ máy về phía bầu trời.`,
       comp_sphere: (h, a) => `Camera sau chỉ: ${h}° · ngẩng ${a}° — giơ máy lên trời, chĩa lưng máy vào sao.`,
       face_word: 'Đang nhìn',
+      h_ref: 'Dẫn chứng giới hạn sai số', ref_more: 'Xem dẫn chứng',
+      ref_gyro: '<b>La bàn con quay: IMO Res. A.424(XI)</b>, thông qua 15/11/1979, Phụ lục (Annex). Tóm tắt:<ul>' +
+        '<li><b>5.1.2:</b> settle point error (hướng la bàn khi đã ổn định so với hướng thật) không quá <b>0.75° × sec(vĩ độ)</b>, ở mọi hướng mũi, tới vĩ độ 60°. Lấy trung bình 10 lần đọc cách nhau 20 phút.</li>' +
+        '<li>Cũng ở 5.1.2: độ tản mát (RMS) dưới 0.25° × sec(vĩ độ); độ lặp lại giữa các lần khởi động trong 0.25° × sec(vĩ độ).</li>' +
+        '<li>Tính ra: vĩ độ 0° là 0.75°, 30° là 0.87°, 45° là 1.06°, 60° là 1.50°.</li></ul>' +
+        'Bản gốc (cần mạng): <a href="https://wwwcdn.imo.org/localresources/en/KnowledgeCentre/IndexofIMOResolutions/AssemblyDocuments/A.424(11).pdf" target="_blank" rel="noopener">IMO A.424(XI), PDF</a>',
+      ref_mag: '<b>La bàn từ: RightShip RISQ 3.0, câu 3.13</b>. Tóm tắt:<ul><li>Deviation quá <b>5°</b> ở bất kỳ hướng nào thì la bàn từ phải được khử độ lệch (adjustment).</li></ul>' +
+        'App chưa đối chiếu được với bản gốc RISQ, hãy so lại số câu với bản trên tàu.',
+      ref_open: 'Mở file đã lưu', ref_add: 'Lưu file vào máy (PDF / ảnh)', ref_swap: 'Thay file', ref_del: 'Xoá', ref_del_q: 'Xoá file đã lưu trên máy này?',
+      ref_saved: n => `Đã lưu: ${n}. Mở được khi không có mạng.`, ref_fail: 'Không lưu hoặc không mở được file. Thử lại với file nhỏ hơn.', ref_type: 'Chỉ nhận file PDF hoặc ảnh.',
+      ref_note: 'Phần tóm tắt có sẵn trong app. File bạn lưu chỉ nằm trên máy này, không gửi đi đâu; xoá app hoặc xoá dữ liệu trình duyệt thì mất file.',
       h_inst: 'Cài lên điện thoại',
       more_res: 'Chi tiết (GHA, Dec, LHA…) & ghi chú', more_sky: 'Hướng dẫn & hiệu chỉnh la bàn máy',
       inst_body: '<ol>' +
@@ -662,6 +690,17 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
       comp_heading: h => `Device heading: ${h}° (correction applied) — hold the phone up to the sky.`,
       comp_sphere: (h, a) => `Back camera points: ${h}° · elev ${a}° — hold the phone up, back towards the star.`,
       face_word: 'Facing',
+      h_ref: 'Basis of the error limits', ref_more: 'See the basis',
+      ref_gyro: '<b>Gyro-compass: IMO Res. A.424(XI)</b>, adopted 15 November 1979, Annex. Summary:<ul>' +
+        '<li><b>5.1.2:</b> settle point error (settled compass heading against true heading) not more than <b>0.75° × sec(latitude)</b>, on any heading, up to latitude 60°. Taken as the mean of 10 readings 20 minutes apart.</li>' +
+        '<li>Also in 5.1.2: scatter (RMS) below 0.25° × sec(latitude); repeatability between run-ups within 0.25° × sec(latitude).</li>' +
+        '<li>Worked out: latitude 0° gives 0.75°, 30° gives 0.87°, 45° gives 1.06°, 60° gives 1.50°.</li></ul>' +
+        'Original (needs internet): <a href="https://wwwcdn.imo.org/localresources/en/KnowledgeCentre/IndexofIMOResolutions/AssemblyDocuments/A.424(11).pdf" target="_blank" rel="noopener">IMO A.424(XI), PDF</a>',
+      ref_mag: '<b>Magnetic compass: RightShip RISQ 3.0, question 3.13</b>. Summary:<ul><li>If Deviation is more than <b>5°</b> on any heading, the magnetic compass must be adjusted.</li></ul>' +
+        'Not checked against the original RISQ text: compare the question number with the copy on board.',
+      ref_open: 'Open saved file', ref_add: 'Save a file on this device (PDF / image)', ref_swap: 'Replace file', ref_del: 'Delete', ref_del_q: 'Delete the file saved on this device?',
+      ref_saved: n => `Saved: ${n}. It opens without internet.`, ref_fail: 'The file could not be saved or opened. Try a smaller file.', ref_type: 'Only PDF or image files.',
+      ref_note: 'The summary is built into the app. Files you save stay on this device only and are not sent anywhere; removing the app or clearing browser data deletes them.',
       h_inst: 'Install on your phone',
       more_res: 'Details (GHA, Dec, LHA…) & notes', more_sky: 'Help & device compass correction',
       inst_body: '<ol>' +
@@ -684,6 +723,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     fillBodies($('starFilter').value);
     setGpsStatus('info', gpsStop ? gpsMsg() : posNote ? t(posNote) : '');
     if (gpsSay) gpsSay();
+    refShow();
     render();
   }
 
@@ -869,7 +909,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     const limOf = (type, x) => r.hc < BELOW || !Astro.compassLimit ? null : Astro.compassLimit(type, x, p.lat);
     const limLine = (type, l) => !l ? '' : `${t('lim_word')} ±${l.limit == null ? '0.75° × sec φ' : l.limit.toFixed(2) + '°'} · ` +
       (l.limit == null ? t('lim_lat') : `<b class="${l.over ? 'over' : ''}">${l.over ? t('lim_over') : t('lim_ok')}</b>`) +
-      `<div class="law"><b>${t('lim_basis')}: ${t('lim_ref_' + type)}</b>${t('lim_req_' + type)}</div>`;
+      `<div class="law"><b>${t('lim_basis')}: ${t('lim_ref_' + type)}</b>${t('lim_req_' + type)} <a href="#refCard">${t('ref_more')}</a></div>`;
     const limWarns = [];
     let errHtml = '', big = false;
     let pinLbl = 'Gyro Err', pinVal = null, pinLim = null; // số hiện ở ô sai số trên thanh ghim
@@ -1363,6 +1403,54 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     clearTimeout(sky.timer); sky.evt = null; sky.compass = false; sky.heading = null; sky.altS = null; sky.iosD = null; setFacingButtons();
   }
 
+  /* ---------- Dẫn chứng: file người dùng tự lưu, nằm trong Cache Storage của máy ---------- */
+  const REF_CACHE = 'docs-azimuth'; // tên không bắt đầu bằng 'azimuth-' để sw.js không xoá khi cập nhật
+  const refKey = d => './docs/' + d;
+  const refSay = (cls, msg) => { $('refStatus').className = 'status ' + cls; $('refStatus').textContent = msg; };
+  const refGet = async d => 'caches' in window ? (await caches.open(REF_CACHE)).match(refKey(d)) : undefined;
+  let refDoc = null, refUrl = null;
+  async function refShow() { // có file thì hiện nút Mở / Xoá
+    for (const box of document.querySelectorAll('.ref')) {
+      const has = !!await refGet(box.dataset.doc).catch(() => null);
+      for (const a of ['open', 'del']) box.querySelector(`[data-act=${a}]`).hidden = !has;
+      box.querySelector('[data-act=add]').textContent = t(has ? 'ref_swap' : 'ref_add');
+    }
+  }
+  function refHide() { $('refImg').hidden = true; $('refImg').removeAttribute('src'); if (refUrl) URL.revokeObjectURL(refUrl); refUrl = null; }
+  async function refOpen(d) {
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+    const win = ios ? null : window.open('', '_blank'); // mở tab ngay lúc bấm, chờ đọc file xong mới mở thì trình duyệt chặn
+    try {
+      const r = await refGet(d), blob = await r.blob(), name = decodeURIComponent(r.headers.get('x-name'));
+      refHide();
+      if (blob.type.startsWith('image/')) { if (win) win.close(); refUrl = URL.createObjectURL(blob); $('refImg').src = refUrl; $('refImg').alt = name; $('refImg').hidden = false; return; }
+      // iPhone: app cài ra màn hình không mở được PDF dạng blob → đưa qua bảng Chia sẻ (xem nhanh, Tệp, Sách)
+      if (ios) return await navigator.share({ files: [new File([blob], name, { type: blob.type })] });
+      refUrl = URL.createObjectURL(blob);
+      if (win) win.location = refUrl; else location.href = refUrl;
+    } catch (e) { if (win) win.close(); if (e.name !== 'AbortError') refSay('err', t('ref_fail')); }
+  }
+  $('refCard').addEventListener('click', async e => {
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    const d = b.closest('.ref').dataset.doc;
+    if (b.dataset.act === 'add') { refDoc = d; $('refFile').value = ''; $('refFile').click(); }
+    else if (b.dataset.act === 'open') refOpen(d);
+    else if (confirm(t('ref_del_q'))) { await (await caches.open(REF_CACHE)).delete(refKey(d)); refHide(); refSay('info', ''); refShow(); }
+  });
+  $('refFile').addEventListener('change', async e => {
+    const f = e.target.files[0]; if (!f) return;
+    if (!/^(application\/pdf|image\/.+)$/.test(f.type)) return refSay('err', t('ref_type'));
+    try {
+      await (await caches.open(REF_CACHE)).put(refKey(refDoc), new Response(f, { headers: { 'content-type': f.type, 'x-name': encodeURIComponent(f.name) } }));
+      if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); // xin trình duyệt đừng tự dọn
+      refHide(); refSay('ok', t('ref_saved')(f.name)); refShow();
+    } catch (x) { refSay('err', t('ref_fail')); }
+  });
+  $('result').addEventListener('click', e => { // "Xem dẫn chứng" trong ô kết quả
+    if (!e.target.closest('a[href="#refCard"]')) return;
+    e.preventDefault(); $('refMore').open = true; $('refCard').scrollIntoView();
+  });
+
   /* ---------- Khởi động ---------- */
   fillBodies('');
   $('body').value = 'sun';
@@ -1434,7 +1522,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
     // Có bản mới? So VERSION trong sw.js trên mạng với APP_VER của trang đang mở.
     // Kiểm tra lúc mở app, lúc quay lại app (từ nền) và lúc có mạng trở lại.
-    const APP_VER = 'azimuth-v43'; // luôn tăng cùng VERSION trong sw.js và astro.js?v=
+    const APP_VER = 'azimuth-v44'; // luôn tăng cùng VERSION trong sw.js và astro.js?v=
     const checkUpdate = async () => {
       if (!navigator.onLine || document.hidden) return;
       try {
