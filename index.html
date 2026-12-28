@@ -42,7 +42,7 @@
   #updBar[hidden]{display:none}
   #pin .pn{grid-column:1/-1;font-size:12.5px;color:var(--fg2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
        background:none;border:none;min-height:24px;padding:0;text-align:left;cursor:pointer}
-  #pin .pb{margin:0;cursor:text;outline:1px solid var(--accent)}
+  #pin .pb{margin:0;cursor:text;outline:1px solid var(--accent-tx,var(--accent))}
   #pin .pb input{width:100%;min-height:0;padding:0;border:none;background:transparent;font-size:19px;font-weight:600;line-height:1.25;color:var(--fg)}
   #pin .pb input:focus-visible{outline:none}
   #pin .pb:focus-within{outline:2px solid var(--ring)}
@@ -52,7 +52,7 @@
   #pin .pk span{display:block;font-family:var(--mono);font-size:18px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.25;white-space:nowrap}
   #pin .pk span.e{color:var(--east)} #pin .pk span.w{color:var(--west)} #pin .pk span.bad{color:var(--err)}
   /* Logo "LaK": cùng tông app — ô xanh đen, nét màu accent (ban đêm tự thành đỏ) */
-  .logo{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(145deg,var(--muted),var(--bg));color:var(--accent);border:1px solid var(--border)}
+  .logo{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(145deg,var(--muted),var(--bg));color:var(--accent-tx,var(--accent));border:1px solid var(--border)}
   .logo svg{width:32px;height:27px;fill:none;stroke:currentColor;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
   #gate .logo{width:64px;height:64px;border-radius:18px} #gate .logo svg{width:52px;height:43px}
   header h1{font-size:18px;margin:0;flex:1;font-weight:600;letter-spacing:.2px;min-width:0}
@@ -81,14 +81,14 @@
   #langBtn{font-weight:700;min-width:48px;font-family:var(--mono)}
   #userCount{display:flex;flex-direction:column;justify-content:center;gap:2px;min-height:44px;text-decoration:none;color:var(--fg2);font-family:var(--mono);font-size:14px;white-space:nowrap}
   #userCount span{display:flex;align-items:center;gap:4px}
-  #userCount[hidden],#visitCount[hidden]{display:none} #userCount svg{width:16px;height:16px} #userCount b{color:var(--accent)}
+  #userCount[hidden],#visitCount[hidden]{display:none} #userCount svg{width:16px;height:16px} #userCount b{color:var(--accent-tx,var(--accent))}
   .tabs{display:flex;gap:4px;background:var(--muted);border-radius:10px;padding:4px;margin-bottom:12px}
   .tabs button{flex:1;border:none;background:transparent}
   .tabs button[aria-selected="true"],.tabs button[aria-pressed="true"]{background:var(--card);box-shadow:0 0 0 1px var(--border);font-weight:600}
   .hint{font-size:12.5px;color:var(--fg2);margin-top:8px}
   .status{font-size:13px;margin-top:8px;min-height:20px}
   #gpsStatus:empty{min-height:0;margin:0}
-  .status.ok{color:var(--accent)} .status.err{color:var(--err)} .status.info{color:var(--fg2)}
+  .status.ok{color:var(--accent-tx,var(--accent))} .status.err{color:var(--err)} .status.info{color:var(--fg2)}
   .utcline{font-family:var(--mono);font-size:14px;margin-top:10px;color:var(--fg)}
   #sunLine{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;font-family:var(--sans)}
   #sunLine span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap} #sunLine b{font-family:var(--mono);font-weight:600}
@@ -102,7 +102,7 @@
   #starList div[aria-selected="true"]{background:var(--muted);box-shadow:inset 3px 0 0 var(--accent)}
   #starList div:active{opacity:.65}
   #starList small{font-size:13px;color:var(--fg2);white-space:nowrap}
-  #starList mark{background:none;color:var(--accent);font-weight:700}
+  #starList mark{background:none;color:var(--accent-tx,var(--accent));font-weight:700}
   /* Kết quả */
   .big{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
   .kpi{background:var(--muted);border-radius:10px;padding:12px}
@@ -110,7 +110,7 @@
   .kpi .v{font-family:var(--mono);font-size:28px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.2}
   .kpi .s{font-family:var(--mono);font-size:13px;color:var(--fg2)}
   .kpi.err-box{grid-column:span 2} .kpi .s .over{color:var(--err)}
-  .kpi .law{margin-top:8px;padding:8px 10px;border-left:3px solid var(--accent);border-radius:6px;background:rgba(255,255,255,.07);font-family:var(--sans);font-size:14px;line-height:1.45;color:var(--fg)}
+  .kpi .law{margin-top:8px;padding:8px 10px;border-left:3px solid var(--accent);border-radius:6px;background:var(--law,rgba(255,255,255,.07));font-family:var(--sans);font-size:14px;line-height:1.45;color:var(--fg)}
   .kpi .law b{display:block;font-size:15px} body.night .kpi .law{background:#240404}
   .kpi.err-box .v.e{color:var(--east)} .kpi.err-box .v.w{color:var(--west)}
   table{width:100%;border-collapse:collapse;font-size:14px}
@@ -129,11 +129,11 @@
   details.inst{margin:0} details.inst > summary h2{margin:0}
   /* Sky view */
   #skyCard,#refCard,#installCard{grid-column:1/-1}
-  #refCard{scroll-margin-top:150px} .ref .row{margin-top:10px} .ref + .ref{margin-top:18px;padding-top:14px;border-top:1px solid var(--border)} .ref ul{margin:6px 0;padding-left:20px} .ref a,.kpi .law a{color:var(--accent)} .ref a{word-break:break-word}
+  #refCard{scroll-margin-top:150px} .ref .row{margin-top:10px} .ref + .ref{margin-top:18px;padding-top:14px;border-top:1px solid var(--border)} .ref ul{margin:6px 0;padding-left:20px} .ref a,.kpi .law a{color:var(--accent-tx,var(--accent))} .ref a{word-break:break-word}
   #refImg{display:block;max-width:100%;margin-top:12px;border-radius:12px} #refImg[hidden]{display:none} body.night #refImg{filter:grayscale(1) sepia(1) saturate(20) hue-rotate(-50deg) brightness(.5)}
   .install ol{margin:0;padding-left:22px;line-height:1.7}
   .install li{margin-bottom:6px}
-  .install a{color:var(--accent);word-break:break-all}
+  .install a{color:var(--accent-tx,var(--accent));word-break:break-all}
   .sky-wrap{display:flex;flex-direction:column;align-items:center;gap:12px}
   #sky{width:100%;max-width:640px;aspect-ratio:1/1;touch-action:pan-y;cursor:grab;border-radius:50%;user-select:none;-webkit-user-select:none}
   #sky.zoomed,#sky.sphere{touch-action:none}
@@ -166,30 +166,30 @@
     radial-gradient(60vmax 50vmax at 20% 100%,#4a3a9c 0%,transparent 70%),#050b1c}
   body.night::before{background:radial-gradient(70vmax 50vmax at 50% 0%,#1c0000 0%,transparent 75%),#000}
   header{background:transparent;border-color:transparent}
-  section.card,#gate .box{border-radius:24px;border:1px solid rgba(255,255,255,.18);
-    background:var(--g-card,#0E1223);
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 1px 0 0 rgba(255,255,255,.1),inset 0 -1px 0 rgba(255,255,255,.08),0 14px 34px rgba(0,0,0,.35)}
+  section.card,#gate .box{border-radius:24px;border:1px solid var(--line,rgba(255,255,255,.18));
+    background:var(--g-card,var(--solid,#0E1223));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 1px 0 0 rgba(255,255,255,.1),inset 0 -1px 0 rgba(255,255,255,.08),0 14px 34px rgba(0,0,0,var(--drop,.35))}
   /* Ô nhập và bảng số luôn nền đặc để dễ đọc */
-  input,select{border-radius:14px;background:#0a1124;border-color:rgba(255,255,255,.2);box-shadow:inset 0 2px 5px rgba(0,0,0,.35)}
-  select option,select optgroup{background:#0E1223;color:#F8FAFC}
-  button{border-radius:999px;padding-left:16px;padding-right:16px;border-color:rgba(255,255,255,.24);
-    background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.07));box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 4px 12px rgba(0,0,0,.25)}
+  input,select{border-radius:14px;background:var(--in,#0a1124);border-color:var(--line,rgba(255,255,255,.2));box-shadow:inset 0 2px 5px rgba(0,0,0,var(--drop,.35))}
+  select option,select optgroup{background:var(--in,#0E1223);color:var(--fg)}
+  button{border-radius:999px;padding-left:16px;padding-right:16px;border-color:var(--line,rgba(255,255,255,.24));
+    background:var(--btn,linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.07)));box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 4px 12px rgba(0,0,0,var(--drop,.25))}
   #nightBtn{padding:8px 10px} .tabs button{padding:8px 6px}
   #gateBtn{color-scheme:light} /* khung nút Google theo nền sáng, để tối thì trình duyệt chèn nền trắng */
-  .tabs{border-radius:999px;background:rgba(3,8,22,.45);box-shadow:inset 0 2px 5px rgba(0,0,0,.35)} .tabs button{box-shadow:none}
-  .tabs button[aria-selected="true"],.tabs button[aria-pressed="true"]{background:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,.1));box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 3px 10px rgba(0,0,0,.35)}
-  button.primary,.seg button[aria-pressed="true"],#updBar{background:linear-gradient(180deg,#4ade80,#22C55E);border-color:rgba(255,255,255,.45)}
+  .tabs{border-radius:999px;background:var(--tab,rgba(3,8,22,.45));box-shadow:inset 0 2px 5px rgba(0,0,0,var(--drop,.35))} .tabs button{box-shadow:none}
+  .tabs button[aria-selected="true"],.tabs button[aria-pressed="true"]{background:var(--pill,linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,.1)));box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 3px 10px rgba(0,0,0,var(--drop,.35))}
+  button.primary,.seg button[aria-pressed="true"],#updBar{background:var(--pri,linear-gradient(180deg,#4ade80,#22C55E));border-color:rgba(255,255,255,.45)}
   #resTable:not(:empty){border-radius:18px;padding:8px 12px}
-  .kpi,.warn,#resTable,#pin .pk{background:#0a1124;box-shadow:inset 0 1px 0 rgba(255,255,255,.12)} .kpi{border-radius:18px} #pin .pk{border-radius:12px}
+  .kpi,.warn,#resTable,#pin .pk{background:var(--in,#0a1124);box-shadow:inset 0 1px 0 rgba(255,255,255,.12)} .kpi{border-radius:18px} #pin .pk{border-radius:12px}
   .logo{background:linear-gradient(150deg,rgba(255,255,255,.22),rgba(255,255,255,.05));border-color:rgba(255,255,255,.25)}
   /* Kính mờ thật chỉ dùng cho lớp nổi trên nội dung (thanh ghim, gợi ý) — đỡ nặng máy */
   @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
     html:not(.noglass){--g-card:linear-gradient(150deg,rgba(255,255,255,.13),rgba(255,255,255,.04) 45%,rgba(255,255,255,.07)),rgba(6,12,30,.42);--g-pin:rgba(9,17,40,.62);--g-list:rgba(9,17,40,.86);--g-night:rgba(14,0,0,.88)}
     html:not(.noglass) :is(#pin,#starList){-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%)}
   }
-  #pin,#starList{background:var(--g-pin,#0E1223);border-color:rgba(255,255,255,.22)}
+  #pin,#starList{background:var(--g-pin,var(--solid,#0E1223));border-color:rgba(255,255,255,.22)}
   #pin{border-radius:0 0 22px 22px;box-shadow:inset 0 -1px 0 rgba(255,255,255,.14),0 10px 30px rgba(0,0,0,.4)} #pin .pn{border-radius:0;background:none;box-shadow:none;padding:0}
-  #starList{background:var(--g-list,#0E1223);border-radius:20px} #starList div{border-radius:14px} #starList div[aria-selected="true"]{background:rgba(255,255,255,.14);box-shadow:none}
+  #starList{background:var(--g-list,var(--solid,#0E1223));border-radius:20px} #starList div{border-radius:14px} #starList div[aria-selected="true"]{background:var(--sel,rgba(255,255,255,.14));box-shadow:none}
   /* Night mode: giữ dáng kính nhưng chỉ đỏ/đen, không có ánh trắng */
   body.night :is(section.card,#pin,#starList),body.night #gate .box{background:var(--g-night,#0e0000);border-color:#4a0d0d;box-shadow:inset 0 1px 0 rgba(255,60,60,.25)}
   body.night :is(input,select,.tabs,.kpi,.warn,#resTable,#pin .pk){background:#120000;border-color:#4a0d0d;box-shadow:none}
@@ -204,7 +204,7 @@
     .tabs{position:relative} .tabs button{position:relative}
     .tabs button[aria-selected="true"],.tabs button[aria-pressed="true"],body.night .tabs button{background:none;box-shadow:none}
     .tabs::before{content:'';position:absolute;inset:4px auto 4px 4px;width:calc((100% - 12px)/2);border-radius:999px;transition:transform .35s cubic-bezier(.22,1.3,.36,1);
-      background:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,.1));box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 3px 10px rgba(0,0,0,.35)}
+      background:var(--pill,linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,.1)));box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 3px 10px rgba(0,0,0,var(--drop,.35))}
     .tabs:has(> :last-child:is([aria-selected="true"],[aria-pressed="true"]))::before{transform:translateX(calc(100% + 4px))}
     body.night .tabs::before{background:linear-gradient(180deg,#4a0d0d,#2a0606);box-shadow:inset 0 1px 0 rgba(255,60,60,.35)}
   }
@@ -217,10 +217,35 @@
   .sw :checked+i{background:#16a34a} .sw :checked+i::after{transform:translateX(22px)}
   .sw :focus-visible+i{outline:2px solid var(--ring);outline-offset:2px}
   body.night .sw i{background:#3a0a0a} body.night .sw :checked+i{background:#8a1a1a} body.night .sw i::after{background:#ff4d4d}
+  /* ===== BỘ MÀU (chọn ở cuối trang): t1 Đen, t2 Xanh, t3 Kem. Night luôn đè lên. ===== */
+  body.t1:not(.night){--bg:#070201;--card:#15100f;--muted:#221a19;--fg:#F4FAFD;--fg2:#A9CBDC;--accent:#B5DFF5;--accent-fg:#070201;
+    --err:#FF7A86;--west:#FF9DB0;--east:#6FC3F2;--in:#0d0706;--solid:#15100f;--tab:rgba(0,0,0,.5);--pill:#E1081F;--pill-fg:#fff;--pri:#B5DFF5;
+    --glow:radial-gradient(60vmax 45vmax at 0% 0%,#5e0510 0%,transparent 70%),radial-gradient(60vmax 50vmax at 100% 60%,#17323f 0%,transparent 70%),#070201}
+  body.t2:not(.night){--bg:#B3DEE9;--card:#DFF2F7;--muted:#D3EBF2;--fg:#002740;--fg2:#24485C;--accent:#FD6A6D;--accent-fg:#002740;--accent-tx:#00507A;
+    --warn:#A33F00;--err:#B00020;--east:#00538A;--west:#9B1458;--ring:#002740;--in:#F1FAFC;--solid:#D3ECF3;--tab:rgba(0,39,64,.14);--pill:#002740;--pill-fg:#fff;--pri:#FD6A6D;
+    --line:rgba(0,39,64,.28);--border:rgba(0,39,64,.28);--btn:linear-gradient(180deg,rgba(255,255,255,.85),rgba(255,255,255,.5));--law:rgba(0,39,64,.07);--sel:rgba(0,39,64,.12);--drop:.12;
+    --glow:radial-gradient(60vmax 50vmax at 0% 0%,#D6F0F6 0%,transparent 70%),radial-gradient(55vmax 50vmax at 100% 70%,#F6CDD0 0%,transparent 70%),#B3DEE9}
+  body.t3:not(.night){--bg:#FAECD4;--card:#FFF7E8;--muted:#F6E3C2;--fg:#75102A;--fg2:#7A4036;--accent:#FDC009;--accent-fg:#5E0C21;--accent-tx:#8A4300;
+    --warn:#9A4B00;--err:#C00010;--east:#00588A;--west:#7A2A9A;--ring:#75102A;--in:#FFFBF2;--solid:#FDF3E1;--tab:rgba(117,16,42,.12);--pill:#75102A;--pill-fg:#FAECD4;--pri:#FDC009;
+    --line:rgba(117,16,42,.28);--border:rgba(117,16,42,.28);--btn:linear-gradient(180deg,#fff,rgba(255,255,255,.55));--law:rgba(253,192,9,.16);--sel:rgba(117,16,42,.1);--drop:.12;
+    --glow:radial-gradient(60vmax 50vmax at 0% 0%,#FFF8EA 0%,transparent 70%),radial-gradient(55vmax 50vmax at 100% 70%,#FBE0A0 0%,transparent 70%),#FAECD4}
+  body.t1:not(.night)::before,body.t2:not(.night)::before,body.t3:not(.night)::before{background:var(--glow)}
+  html:not(.noglass) body.t1:not(.night){--g-card:linear-gradient(150deg,rgba(255,255,255,.1),rgba(255,255,255,.03)),rgba(12,6,5,.55);--g-pin:rgba(12,6,5,.78);--g-list:rgba(18,10,9,.92)}
+  html:not(.noglass) body.t2:not(.night){--g-card:rgba(255,255,255,.5);--g-pin:rgba(214,238,245,.88);--g-list:rgba(236,248,251,.96)}
+  html:not(.noglass) body.t3:not(.night){--g-card:rgba(255,255,255,.55);--g-pin:rgba(253,243,225,.9);--g-list:rgba(255,250,240,.96)}
+  body:is(.t2,.t3):not(.night){color-scheme:light;--sky-fg:#F8FAFC;--sky-fg2:#B9C8DE;--north:var(--err)}
+  body:is(.t1,.t2,.t3):not(.night) .tabs button:is([aria-selected="true"],[aria-pressed="true"]){color:var(--pill-fg)}
+  /* nền sáng: báo vượt giới hạn bằng ô đỏ chữ trắng, không lẫn với chữ đỏ rượu */
+  body:is(.t2,.t3):not(.night) :is(.kpi .s .over,#pin .pk span.bad){background:var(--err);color:#fff;border-radius:6px;padding:0 5px}
+  #themes{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:6px 0 10px}
+  #themes button{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;font-size:14px}
+  #themes button[aria-pressed="true"]{outline:2px solid var(--fg);outline-offset:1px;font-weight:700}
+  #themes i{width:34px;height:18px;border-radius:9px;border:1px solid rgba(128,128,128,.6)} body.night #themes i{display:none} /* Night chỉ có màu đỏ */
   /* Tắt kính: nền đặc, bỏ nền màu cho nhẹ máy */
   html.noglass body::before{display:none}
   @media (prefers-reduced-transparency:reduce){
     html:not(.noglass){--g-card:initial;--g-pin:initial;--g-list:initial;--g-night:initial}
+    html:not(.noglass) body:is(.t1,.t2,.t3):not(.night){--g-card:initial;--g-pin:initial;--g-list:initial}
     html:not(.noglass) :is(#pin,#starList){-webkit-backdrop-filter:none;backdrop-filter:none}
   }
   @media (prefers-reduced-motion:reduce){*::before,*::after{transition:none!important}}
@@ -228,7 +253,7 @@
 </style>
 </head>
 <body>
-<script>try { if (localStorage.getItem('fx') === '0') document.documentElement.classList.add('noglass'); } catch (e) {} // đã tắt kính lần trước</script>
+<script>try { if (localStorage.getItem('fx') === '0') document.documentElement.classList.add('noglass'); const m = localStorage.getItem('theme'); if (/^t[123]$/.test(m)) document.body.classList.add(m); } catch (e) {} // hiệu ứng kính và bộ màu đã chọn lần trước</script>
 <div id="gate"><div class="box">
   <i class="logo" aria-hidden="true"><svg viewBox="0 0 58 48"><path d="M7 5v37h30V5"/><circle cx="22.5" cy="28" r="6.5"/><path d="M29 21.5v13M37 25l12-20M40.5 19.5 53 42"/></svg></i>
   <h1>Celestial Azimuth</h1>
@@ -519,10 +544,17 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     </details>
   </section>
 </main>
-<footer class="sign"><label class="sw"><input type="checkbox" role="switch" id="fx" checked><i></i><span data-i18n="fx"></span></label><br>© 2026 Khang Dang &middot; v1.17</footer>
+<footer class="sign"><div id="themesLbl" data-i18n="theme"></div>
+<div id="themes" role="group" aria-labelledby="themesLbl">
+  <button data-theme=""><i style="background:linear-gradient(90deg,#0a1f45 34%,#174d8f 34% 67%,#22C55E 67%)"></i><span data-i18n="th_0"></span></button>
+  <button data-theme="t1"><i style="background:linear-gradient(90deg,#070201 34%,#B5DFF5 34% 67%,#E1081F 67%)"></i><span data-i18n="th_1"></span></button>
+  <button data-theme="t2"><i style="background:linear-gradient(90deg,#B3DEE9 34%,#002740 34% 67%,#FD6A6D 67%)"></i><span data-i18n="th_2"></span></button>
+  <button data-theme="t3"><i style="background:linear-gradient(90deg,#FAECD4 34%,#75102A 34% 67%,#FDC009 67%)"></i><span data-i18n="th_3"></span></button>
+</div>
+<label class="sw"><input type="checkbox" role="switch" id="fx" checked><i></i><span data-i18n="fx"></span></label><br>© 2026 Khang Dang &middot; v1.18</footer>
 <button id="updBar" data-i18n="upd" hidden></button>
 
-<script src="astro.js?v=44"></script><!-- ?v= luôn cùng số với VERSION trong sw.js -->
+<script src="astro.js?v=45"></script><!-- ?v= luôn cùng số với VERSION trong sw.js -->
 <script>
 (function () {
   'use strict';
@@ -587,7 +619,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
       h_sky: '5 · Sky view (Bầu trời sao)', facing: 'Hướng nhìn', compass_btn: 'La bàn máy',
       slider: 'Tua thời gian (±12 giờ)', slider_reset: 'Về giờ đã nhập', slider_apply: 'Dùng giờ này để tính',
       comp_offset: 'Hiệu chỉnh la bàn máy (°, E+)',
-      zenith_btn: 'Về vị trí quan sát', fx: 'Hiệu ứng kính',
+      zenith_btn: 'Về vị trí quan sát', fx: 'Hiệu ứng kính', theme: 'Màu giao diện', th_0: 'Gốc', th_1: 'Đen', th_2: 'Xanh', th_3: 'Kem',
       mode_disk: 'Bản đồ tròn', mode_sphere: 'Nhìn quanh', look_alt: 'ngẩng', fov: 'khung',
       sky_hint: 'Cạnh <b>dưới</b> bản đồ = hướng anh đang nhìn (như cầm planisphere). Tâm = thiên đỉnh, vòng ngoài = chân trời, vòng nét đứt = 30° và 60°. ' +
         '<b>Nhìn quanh</b>: như đứng trên boong nhìn ra trước mặt, đường xanh = chân trời; kéo ngang để quay, kéo dọc để ngẩng/cúi. ' +
@@ -676,7 +708,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
       h_sky: '5 · Sky view', facing: 'Facing', compass_btn: 'Device compass',
       slider: 'Time travel (±12 h)', slider_reset: 'Back to entered time', slider_apply: 'Use this time',
       comp_offset: 'Device compass correction (°, E+)',
-      zenith_btn: 'Back to observer view', fx: 'Glass effect',
+      zenith_btn: 'Back to observer view', fx: 'Glass effect', theme: 'Colour theme', th_0: 'Original', th_1: 'Black', th_2: 'Blue', th_3: 'Cream',
       mode_disk: 'Sky chart', mode_sphere: 'Look around', look_alt: 'elev', fov: 'FOV',
       sky_hint: 'The <b>bottom</b> edge = the direction you are facing (like a planisphere). Centre = zenith, outer ring = horizon, dashed rings = 30° and 60°. ' +
         '<b>Look around</b>: as if standing on deck looking ahead, blue line = horizon; drag sideways to turn, up/down to tilt. ' +
@@ -1059,8 +1091,14 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
   function toggleNight() {
     const on = document.body.classList.toggle('night');
     $('nightBtn').setAttribute('aria-pressed', on);
-    document.querySelector('meta[name=theme-color]').content = on ? '#000000' : '#020617';
+    themeColor();
     scheduleSky();
+  }
+  const themeColor = () => { document.querySelector('meta[name=theme-color]').content = document.body.classList.contains('night') ? '#000000' : cssVar('--bg'); };
+  function setTheme(m) { // '' = màu gốc, t1 / t2 / t3 = bộ màu
+    document.body.classList.remove('t1', 't2', 't3'); if (m) document.body.classList.add(m);
+    for (const b of $('themes').children) b.setAttribute('aria-pressed', b.dataset.theme === m);
+    themeColor(); scheduleSky();
   }
   function toggleLang() {
     lang = lang === 'vi' ? 'en' : 'vi';
@@ -1097,7 +1135,8 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
 
     const pts = Astro.skyPositions(date, pos.lat, pos.lon);
     const night = document.body.classList.contains('night');
-    const fg = cssVar('--fg'), fg2 = cssVar('--fg2'), border = cssVar('--border'), accent = cssVar('--accent');
+    const pageFg = cssVar('--fg'), pageFg2 = cssVar('--fg2'), fg = cssVar('--sky-fg') || pageFg, fg2 = cssVar('--sky-fg2') || pageFg2, accent = cssVar('--accent'); // bầu trời luôn tối nên chữ trong bản đồ luôn sáng
+    const border = cssVar('--sky-fg') ? 'rgba(255,255,255,.3)' : cssVar('--border'), north = cssVar('--north') || '#f87171';
     // Phóng to/kéo: tâm (thiên đỉnh) dời theo pan, bán kính nhân zoom
     const cx = size / 2 + sky.panX, cy = size / 2 + sky.panY, R = (size / 2 - 24) * sky.zoom;
     const F = sky.compass && sky.heading != null ? sky.heading : sky.facing; // hướng nhìn → cạnh dưới
@@ -1123,7 +1162,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     CARD8.forEach((l, i) => {
       const az = i * 45, a = (az - F) * Math.PI / 180, major = az % 90 === 0;
-      ctx.fillStyle = l === 'N' ? (night ? fg : '#f87171') : major ? fg : fg2;
+      ctx.fillStyle = l === 'N' ? (night ? fg : north) : major ? pageFg : pageFg2; // chữ hướng nằm ngoài vòng tròn, trên nền thẻ
       ctx.font = (major ? '700 14px ' : '500 11px ') + 'system-ui, sans-serif';
       ctx.fillText(l, cx + (R + 13) * Math.sin(a), cy + (R + 13) * Math.cos(a));
     });
@@ -1494,6 +1533,8 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
   $('fx').checked = !document.documentElement.classList.contains('noglass');
   $('fx').addEventListener('change', e => { document.documentElement.classList.toggle('noglass', !e.target.checked); try { localStorage.setItem('fx', e.target.checked ? '1' : '0'); } catch (x) {} });
   $('langBtn').addEventListener('click', toggleLang);
+  setTheme((document.body.className.match(/\bt[123]\b/) || [''])[0]);
+  $('themes').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; setTheme(b.dataset.theme); try { localStorage.setItem('theme', b.dataset.theme); } catch (x) {} });
   // Hiện thanh ghim khi tiêu đề đã cuộn đi, giữ nguyên suốt (không bật tắt theo thẻ Kết quả); chạm vào thanh → cuộn về Kết quả
   function updatePin() {
     $('pin').hidden = document.querySelector('header').getBoundingClientRect().bottom >= 0;
@@ -1522,7 +1563,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
     // Có bản mới? So VERSION trong sw.js trên mạng với APP_VER của trang đang mở.
     // Kiểm tra lúc mở app, lúc quay lại app (từ nền) và lúc có mạng trở lại.
-    const APP_VER = 'azimuth-v44'; // luôn tăng cùng VERSION trong sw.js và astro.js?v=
+    const APP_VER = 'azimuth-v45'; // luôn tăng cùng VERSION trong sw.js và astro.js?v=
     const checkUpdate = async () => {
       if (!navigator.onLine || document.hidden) return;
       try {
