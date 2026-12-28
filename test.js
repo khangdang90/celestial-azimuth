@@ -63,8 +63,16 @@ for (const [b, jd, lon, lat, az, el] of HZ) {
 }
 
 // Sai số la bàn
-console.log('Error Zn 125.4 / brg 124.9 =', A.compassError(125.4, 124.9).toFixed(1), '(kỳ vọng +0.5 = E)');
-console.log('Error Zn 0.3 / brg 359.8 =', A.compassError(0.3, 359.8).toFixed(1), '(kỳ vọng +0.5 = E)');
+check('Error Zn 125.4 / brg 124.9 (E)', A.compassError(125.4, 124.9), 0.5, 1e-9);
+check('Error Zn 0.3 / brg 359.8 (E)', A.compassError(0.3, 359.8), 0.5, 1e-9);
+check('Error Zn 359.8 / brg 0.3 (W)', A.compassError(359.8, 0.3), -0.5, 1e-9);
+// Độ sáng: thứ tự các sao sáng nhất (Hipparcos, sao đôi lấy độ sáng gộp)
+const top = A.STARS.slice().sort((a, b) => a[7] - b[7]).slice(0, 8).map(s => s[1]).join(', ');
+const topOk = top === 'Sirius, Canopus, Rigil Kentaurus, Arcturus, Vega, Capella, Rigel, Procyon'; if (!topOk) fail++;
+console.log(`${topOk ? 'OK  ' : 'FAIL'} sao sáng nhất: ${top}`);
+// Bắc Cực đêm vùng cực: Mặt Trời chỉ ló vài phút vẫn phải báo mọc và lặn
+const sr = A.sunRiseSet(Date.UTC(2026, 11, 21), 67.40, 0), srOk = !!(sr.rise && sr.set); if (!srOk) fail++;
+console.log(`${srOk ? 'OK  ' : 'FAIL'} mọc/lặn sát vòng cực 67.40 N`);
 // Giới hạn sai số la bàn — [loại, Error, vĩ độ, vượt?, giới hạn]
 for (const [ty, e, la, over, lim] of [['gyro', 0.7, 0, false, 0.75], ['gyro', -0.8, 0, true, 0.75], ['gyro', 1.4, -60, false, 1.5], ['gyro', 3, 61, false, null],
   ['gyro', 0.754, 0, false, 0.75], ['gyro', 0.756, 0, true, 0.75], ['mag', 5.004, 10, false, 5], ['mag', 5, 10, false, 5], ['mag', -5.1, 10, true, 5], ['mag', 6, 70, true, 5]]) {

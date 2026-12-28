@@ -1,13 +1,13 @@
 // Service worker: có mạng thì lấy bản mới (network-first), mất mạng hoặc máy chủ lỗi thì dùng bản đã lưu.
 // Khi sửa bất kỳ file nào: tăng VERSION ở đây, APP_VER và astro.js?v= trong index.html cho cùng một số (test.js kiểm tra giúp).
-const VERSION = 'azimuth-v42';
+const VERSION = 'azimuth-v43';
 const FILES = ['./', './index.html', './astro.js?v=' + VERSION.split('-v')[1], './manifest.webmanifest', './icon.svg', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
-self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k))))
+self.addEventListener('activate', e => { // chỉ xoá bản cũ của app này: các app khác cùng tên miền github.io dùng chung kho cache
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('azimuth-') && k !== VERSION).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 // Cache chỉ được ghi trọn bộ lúc install, nên bản offline không bao giờ lẫn file cũ với file mới.

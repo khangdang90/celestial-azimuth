@@ -340,7 +340,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
   </button>
 </header>
 <div id="pin" hidden>
-    <button class="pn" id="pinName" aria-label="Result"></button>
+    <button class="pn" id="pinName"></button>
     <div class="pk"><i>Zn</i><span id="pinZn">—</span></div>
     <div class="pk"><i>Hc</i><span id="pinHc">—</span></div>
     <label class="pk pb"><i>Gyro °</i><input id="pinBrg" type="number" inputmode="decimal" min="0" max="360" step="0.1" placeholder="—"></label>
@@ -502,10 +502,10 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     </details>
   </section>
 </main>
-<footer class="sign"><label class="sw"><input type="checkbox" role="switch" id="fx" checked><i></i><span data-i18n="fx"></span></label><br>© 2026 Khang Dang &middot; v1.15</footer>
+<footer class="sign"><label class="sw"><input type="checkbox" role="switch" id="fx" checked><i></i><span data-i18n="fx"></span></label><br>© 2026 Khang Dang &middot; v1.16</footer>
 <button id="updBar" data-i18n="upd" hidden></button>
 
-<script src="astro.js?v=42"></script><!-- ?v= luôn cùng số với VERSION trong sw.js -->
+<script src="astro.js?v=43"></script><!-- ?v= luôn cùng số với VERSION trong sw.js -->
 <script>
 (function () {
   'use strict';
@@ -683,6 +683,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     $('nightBtn').title = t('night_title');
     fillBodies($('starFilter').value);
     setGpsStatus('info', gpsStop ? gpsMsg() : posNote ? t(posNote) : '');
+    if (gpsSay) gpsSay();
     render();
   }
 
@@ -796,6 +797,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     return { lat, lon };
   }
   let mode = 'utc';
+  const readZd = () => { const z = parseFloat($('zd').value); return z >= -14 && z <= 12 ? z : NaN; };
   // Giờ 24h: "hh:mm[:ss]" (dấu : . cách h m đều được) hoặc "hhmm[ss]". Sai → null, không đoán.
   function parseTime(s) {
     const m = /^(\d{1,2})\s*[:.h\s]\s*(\d{2})(?:\s*[:.m\s]\s*(\d{2})\s*s?)?$/i.exec(s) || /^(\d{2})(\d{2})(\d{2})?$/.exec(s);
@@ -806,16 +808,13 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
   function readUtc() {
     const date = mode === 'utc' ? $('utcDate').value : $('ztDate').value;
     const time = (mode === 'utc' ? $('utcTime').value : $('ztTime').value).trim();
+    if (mode === 'zt' && Number.isNaN(readZd())) return { err: t('e_zd') };
     if (!date || !time) return { err: t('e_dt') };
     const [y, mo, d] = date.split('-').map(Number), hms = parseTime(time);
     if (y < 1950 || y > 2100) return { err: t('e_year') };
     if (!hms) return { err: t('e_time') };
     let ms = Date.UTC(y, mo - 1, d, ...hms);
-    if (mode === 'zt') {
-      const zd = parseFloat($('zd').value);
-      if (Number.isNaN(zd) || zd < -14 || zd > 12) return { err: t('e_zd') };
-      ms += zd * 3600000; // UTC = ZT + ZD
-    }
+    if (mode === 'zt') ms += readZd() * 3600000; // UTC = ZT + ZD
     return { date: new Date(ms) };
   }
 
@@ -846,7 +845,8 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     const p = readPos(), tm = readUtc();
     $('utcLine').textContent = tm.date ? `UTC: ${fmtHMS(tm.date)}` : '';
     $('sunLine').innerHTML = p.err || tm.err || !Astro.sunRiseSet ? '' : sunText(tm.date, p); // mạng chậm có thể còn astro.js cũ → chỉ ẩn dòng này
-    if (p.err || tm.err) { out.innerHTML = `<div class="warn bad">${p.err || tm.err}</div>`; $('resTable').innerHTML = ''; $('pinName').innerHTML = `<span style="color:var(--err)">${p.err || tm.err}</span>`; ['pinZn', 'pinHc', 'pinErr'].forEach(i => $(i).textContent = '—'); return; }
+    if (p.err || tm.err) { out.innerHTML = `<div class="warn bad">${p.err || tm.err}</div>`; $('resTable').innerHTML = ''; $('pinName').innerHTML = `<span style="color:var(--err)">${p.err || tm.err}</span>`; ['pinZn', 'pinHc', 'pinErr'].forEach(i => { $(i).textContent = '—'; $(i).className = ''; }); return; }
+    if (document.activeElement !== $('pinBrg')) $('pinBrg').value = $('brg').value; // đồng bộ ô chính → ô ghim
     const id = $('body').value;
     const b = Astro.BODIES.find(x => x.id === id);
     const r = Astro.compute(id, tm.date, p.lat, p.lon);
@@ -937,17 +937,17 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     $('pinZn').textContent = zn1(r.zn) + '°';
     $('pinHc').textContent = deg1(r.hc) + '°'; $('pinHc').className = r.hc < BELOW ? 'bad' : '';
     $('pinErr').textContent = pe; $('pinErr').className = pc;
-    if (document.activeElement !== $('pinBrg')) $('pinBrg').value = $('brg').value; // đồng bộ ô chính → ô ghim
     if (posNote !== 'pos_demo') savePos(); // không lưu vị trí mẫu
   }
 
   /* ---------- Thời gian: Bây giờ / tab ---------- */
   function fillDateTime(d) {
-    const zd = parseFloat($('zd').value) || 0, zt = new Date(d.getTime() - zd * 3600000); // ZT = UTC − ZD
+    const zd = readZd(), zt = new Date(d.getTime() - (zd || 0) * 3600000); // ZT = UTC − ZD
     $('utcDate').value = `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
     $('utcTime').value = `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`;
     $('ztDate').value = `${zt.getUTCFullYear()}-${pad(zt.getUTCMonth() + 1)}-${pad(zt.getUTCDate())}`;
     $('ztTime').value = `${pad(zt.getUTCHours())}:${pad(zt.getUTCMinutes())}:${pad(zt.getUTCSeconds())}`;
+    if (Number.isNaN(zd)) $('ztDate').value = $('ztTime').value = ''; // chưa có ZD thì không biết giờ tàu: để trống, không điền giờ UTC vào
   }
   function setNow() { const now = new Date(); now.setUTCMilliseconds(0); fillDateTime(now); render(); }
   function setMode(m) {
@@ -963,6 +963,8 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
   function setGpsStatus(cls, msg) { const s = $('gpsStatus'); s.className = 'status ' + cls; s.textContent = msg; }
   let gpsStop = null; // khác null = đang dò; gọi gpsStop() để dừng
   let gpsCoarse = null; // vị trí sai số > 1 km (Wi-Fi): chỉ điền khi người dùng bấm "Dùng vị trí thô" hoặc hết 3 phút
+  let gpsSay = null; // viết lại câu kết quả GPS (khi đổi ngôn ngữ)
+  const gpsEnd = (cls, msg) => { gpsSay = () => setGpsStatus(cls, msg()); gpsSay(); };
   const gpsMsg = () => gpsCoarse ? t('gps_rough')((gpsCoarse.coords.accuracy / 1000).toFixed(1)) : t('gps_wait');
   // Dò liên tục tối đa 3 phút: máy báo "chưa có vị trí" thì dò tiếp, chỉ dừng khi có vị trí, bị từ chối quyền, hết giờ hoặc người dùng dừng.
   function getGps() {
@@ -971,7 +973,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     if (!window.isSecureContext) return setGpsStatus('err', t('gps_insecure'));
     const t0 = Date.now(), label = $('gpsBtn').querySelector('span');
     let watch, retry;
-    gpsCoarse = null;
+    gpsCoarse = gpsSay = null;
     const start = () => {
       const old = watch;
       watch = navigator.geolocation.watchPosition(pos => {
@@ -980,14 +982,14 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
         gpsStop(); useGps(pos);
       }, e => {
         if (!gpsStop) return;
-        if (e.code === 1) { gpsStop(); setGpsStatus('err', t('gps_e1') + t('gps_manual')); return; }
+        if (e.code === 1) { gpsStop(); gpsEnd('err', () => t('gps_e1') + t('gps_manual')); return; }
         clearTimeout(retry); retry = setTimeout(start, 3000);
       }, { enableHighAccuracy: true, maximumAge: 0 });
       if (old !== undefined) navigator.geolocation.clearWatch(old); // mở lượt mới trước rồi mới tắt lượt cũ, để GPS không phải dò lại từ đầu
     };
     const tick = () => {
       const s = Math.floor((Date.now() - t0) / 1000);
-      if (s >= 180) { gpsStop(); if (gpsCoarse) useGps(gpsCoarse); else setGpsStatus('err', t('gps_e3') + t('gps_manual')); return; }
+      if (s >= 180) { gpsStop(); if (gpsCoarse) useGps(gpsCoarse); else gpsEnd('err', () => t('gps_e3') + t('gps_manual')); return; }
       label.textContent = `${t('gps_stop')} · ${Math.floor(s / 60)}:${pad(s % 60)}`;
     };
     const timer = setInterval(tick, 1000);
@@ -1009,7 +1011,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     const tt = new Date(pos.timestamp), ts = `${pad(tt.getUTCHours())}:${pad(tt.getUTCMinutes())}:${pad(tt.getUTCSeconds())}`;
     const acc = Math.round(accuracy);
     posNote = '';
-    setGpsStatus(accuracy > 1000 ? 'err' : 'ok', (accuracy > 1000 ? t('gps_low') : t('gps_ok'))(acc, ts));
+    gpsEnd(accuracy > 1000 ? 'err' : 'ok', () => t(accuracy > 1000 ? 'gps_low' : 'gps_ok')(acc, ts));
     render();
   }
 
@@ -1024,6 +1026,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     lang = lang === 'vi' ? 'en' : 'vi';
     try { localStorage.setItem('lang', lang); } catch (e) {}
     applyLang();
+    if (!$('userCount').hidden) showUserCount(); // chú thích số người dùng theo ngôn ngữ mới
   }
 
   /* ---------- Bản đồ bầu trời (Sky view) ---------- */
@@ -1156,7 +1159,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
      quanh hướng nhìn (Az = F, cao = sky.alt0), trường nhìn sky.fov độ. Dưới đường chân trời tô màu mặt biển. */
   function drawSphere(ctx, size, pts, F, night, fg, fg2, accent) {
     const D = Math.PI / 180, cx = size / 2, cy = size / 2;
-    const a0 = F * D, h0 = sky.alt0 * D;
+    const a0 = F * D, h0 = (Math.abs(sky.alt0) < 0.03 ? 0.03 : sky.alt0) * D; // đúng 0° thì đường chân trời thẳng tắp, không tô được mặt biển
     const f = [Math.cos(h0) * Math.sin(a0), Math.cos(h0) * Math.cos(a0), Math.sin(h0)]; // hướng nhìn (E,N,Up)
     const r = [Math.cos(a0), -Math.sin(a0), 0];                                          // phải
     const u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]]; // lên
@@ -1299,7 +1302,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
   });
   const ptrEnd = e => { ptrs.delete(e.pointerId); if (ptrs.size) gestureStart(); else g0 = null; };
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => $('sky').addEventListener(ev, ptrEnd));
-  $('sky').addEventListener('wheel', e => { e.preventDefault(); const p = skyPt(e); setZoom(curZoom() * (e.deltaY < 0 ? 1.25 : 0.8), p.x, p.y); }, { passive: false });
+  $('sky').addEventListener('wheel', e => { e.preventDefault(); if (!e.deltaY) return; const p = skyPt(e); setZoom(curZoom() * (e.deltaY < 0 ? 1.25 : 0.8), p.x, p.y); }, { passive: false });
   const zoomBtn = f => { const h = $('sky').clientWidth / 2; setZoom(curZoom() * f, h, h); };
   // Hướng mặt sau của máy (camera) từ alpha/beta/gamma (W3C); máy nằm ngang → hướng đỉnh máy
   function headingFrom(a, b, g) {
@@ -1369,7 +1372,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     const a = JSON.parse(localStorage.getItem('lastPos'));
     if (Array.isArray(a) && a.length === 7) { POS_IDS.concat('zd').forEach((id, i) => { $(id).value = a[i]; }); posNote = 'pos_last'; }
   } catch (e) {}
-  POS_IDS.forEach(id => $(id).addEventListener('input', () => { if (gpsStop) gpsStop(); posNote = ''; setGpsStatus('info', ''); }));
+  POS_IDS.forEach(id => $(id).addEventListener('input', () => { if (gpsStop) gpsStop(); posNote = ''; gpsSay = null; setGpsStatus('info', ''); }));
   ['latD', 'latM', 'latH', 'lonD', 'lonM', 'lonH', 'utcDate', 'utcTime', 'ztDate', 'ztTime', 'zd', 'body', 'brg', 'mbrg', 'vari', 'varH']
     .forEach(id => { $(id).addEventListener('input', render); $(id).addEventListener('change', render); });
   $('starFilter').addEventListener('input', e => { fillBodies(e.target.value, true); render(); });
@@ -1431,7 +1434,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
     // Có bản mới? So VERSION trong sw.js trên mạng với APP_VER của trang đang mở.
     // Kiểm tra lúc mở app, lúc quay lại app (từ nền) và lúc có mạng trở lại.
-    const APP_VER = 'azimuth-v42'; // luôn tăng cùng VERSION trong sw.js và astro.js?v=
+    const APP_VER = 'azimuth-v43'; // luôn tăng cùng VERSION trong sw.js và astro.js?v=
     const checkUpdate = async () => {
       if (!navigator.onLine || document.hidden) return;
       try {
