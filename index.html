@@ -73,7 +73,7 @@
   .w-grow select,.w-grow input{width:100%;max-width:100%}
   button{cursor:pointer;transition:background .15s,border-color .15s}
   button:hover{border-color:var(--fg2)}
-  button:active,summary:active{opacity:.65;transform:scale(.97)} /* báo đã nhận cú chạm */
+  button:active,#userCount:active,summary:active{opacity:.65;transform:scale(.97)} /* báo đã nhận cú chạm */
   button.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);font-weight:600}
   button.icon{display:inline-flex;align-items:center;gap:6px}
   button svg{width:18px;height:18px;flex:none}
@@ -239,6 +239,7 @@
   body:is(.t2,.t3):not(.night) :is(.kpi .s .over,#pin .pk span.bad){background:var(--err);color:#fff;border-radius:6px;padding:0 5px}
   #colreg{display:block;margin:0 0 18px;padding:12px 16px;border:1px solid var(--line,rgba(255,255,255,.24));border-radius:18px;background:var(--btn,linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.07)));color:var(--fg);text-decoration:none;letter-spacing:0;line-height:1.4}
   #colreg b{display:block;font-size:16px} #colreg:active{opacity:.65} body.night #colreg{background:#120000;border-color:#4a0d0d}
+  #sheetEdit{margin-top:12px;font-size:14px} #sheetEdit[hidden]{display:none}
   #themes{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:6px 0 10px}
   #themes button{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;font-size:14px}
   #themes button[aria-pressed="true"]{outline:2px solid var(--fg);outline-offset:1px;font-weight:700}
@@ -313,6 +314,19 @@ const visitSent = (async () => {
 // Số người đã đăng nhập (Apps Script đếm email khác nhau trong Sheet) và số lượt truy cập — chỉ hiện cho chủ app.
 // OWNER: SHA-256 email chủ app. Offline thì hiện số lấy được lần trước.
 const OWNER = '11efa95936cd3f2b2821348c68d6236cf953e54af2790244a3f3e431c7590e8d';
+// Link danh sách người dùng: chủ app dán một lần, chỉ lưu trên máy này, KHÔNG ghi vào mã nguồn (kho công khai).
+const sheetLink = s => { try { const u = new URL(s); return u.protocol === 'https:' && u.hostname === 'docs.google.com' && u.pathname.startsWith('/spreadsheets/') ? u.href : ''; } catch (e) { return ''; } };
+function getSheet() { try { return sheetLink(localStorage.getItem('sheetUrl')); } catch (e) { return ''; } }
+function askSheet() {
+  const vi = gateT() === GATE_TXT.vi;
+  const s = prompt(vi ? 'Dán link Google Sheet danh sách người dùng. Link chỉ lưu trên máy này.' : 'Paste the Google Sheet link of the user list. It is saved on this device only.', getSheet());
+  if (s === null || !s.trim()) return;
+  const u = sheetLink(s.trim());
+  if (!u) return alert(vi ? 'Link không đúng. Cần link Google Sheet, bắt đầu bằng https://docs.google.com' : 'Wrong link. It must be a Google Sheet link starting with https://docs.google.com');
+  try { localStorage.setItem('sheetUrl', u); } catch (e) { return; }
+  showUserCount();
+  alert(vi ? 'Đã lưu. Bấm vào số người dùng để mở danh sách.' : 'Saved. Tap the user count to open the list.');
+}
 async function showUserCount() {
   try {
     const a = JSON.parse(localStorage.getItem('auth') || 'null');
@@ -322,7 +336,10 @@ async function showUserCount() {
       const vi = gateT() === GATE_TXT.vi, box = document.getElementById('visitCount');
       el.querySelector('b').textContent = n; el.hidden = false;
       box.querySelector('b').textContent = v; box.hidden = !v; // Apps Script bản cũ chưa trả số lượt → chỉ hiện số người
-      el.title = (vi ? `${n} người đã đăng nhập` : `${n} signed-in users`) + (v ? (vi ? `, ${v} lượt truy cập` : `, ${v} visits`) : '');
+      el.title = (vi ? `${n} người đã đăng nhập` : `${n} signed-in users`) + (v ? (vi ? `, ${v} lượt truy cập` : `, ${v} visits`) : '') + (vi ? ' — bấm để mở danh sách' : ' — open the list');
+      const u = getSheet(), ed = document.getElementById('sheetEdit');
+      el.href = u || '#'; el.onclick = u ? null : e => { e.preventDefault(); askSheet(); }; // chưa có link → hỏi
+      ed.hidden = !u; ed.textContent = vi ? 'Đổi link danh sách người dùng' : 'Change user list link'; ed.onclick = askSheet;
       el.setAttribute('aria-label', el.title);
     };
     const last = localStorage.getItem('userCount'); if (last) put(last, localStorage.getItem('visitCount') || '');
@@ -361,7 +378,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
 <header>
   <i class="logo" aria-hidden="true"><svg viewBox="0 0 58 48"><path d="M7 5v37h30V5"/><circle cx="22.5" cy="28" r="6.5"/><path d="M29 21.5v13M37 25l12-20M40.5 19.5 53 42"/></svg></i>
   <h1>Celestial Azimuth<small data-i18n="subtitle"></small></h1>
-  <div id="userCount" hidden><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/></svg><b></b></span><span id="visitCount" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><b></b></span></div>
+  <a id="userCount" href="#" target="_blank" rel="noopener" hidden><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/></svg><b></b></span><span id="visitCount" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><b></b></span></a>
   <button id="langBtn" aria-label="Language"></button>
   <button id="nightBtn" class="icon" aria-pressed="false">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
@@ -554,10 +571,10 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
   <button data-theme="t2"><i style="background:linear-gradient(90deg,#B3DEE9 34%,#002740 34% 67%,#FD6A6D 67%)"></i><span data-i18n="th_2"></span></button>
   <button data-theme="t3"><i style="background:linear-gradient(90deg,#FAECD4 34%,#75102A 34% 67%,#FDC009 67%)"></i><span data-i18n="th_3"></span></button>
 </div>
-<label class="sw"><input type="checkbox" role="switch" id="fx" checked><i></i><span data-i18n="fx"></span></label><br>© 2026 Khang Dang &middot; v1.20</footer>
+<label class="sw"><input type="checkbox" role="switch" id="fx" checked><i></i><span data-i18n="fx"></span></label><br>© 2026 Khang Dang &middot; v1.21<br><button id="sheetEdit" hidden></button></footer>
 <button id="updBar" data-i18n="upd" hidden></button>
 
-<script src="astro.js?v=47"></script><!-- ?v= luôn cùng số với VERSION trong sw.js -->
+<script src="astro.js?v=48"></script><!-- ?v= luôn cùng số với VERSION trong sw.js -->
 <script>
 (function () {
   'use strict';
@@ -1566,7 +1583,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
     // Có bản mới? So VERSION trong sw.js trên mạng với APP_VER của trang đang mở.
     // Kiểm tra lúc mở app, lúc quay lại app (từ nền) và lúc có mạng trở lại.
-    const APP_VER = 'azimuth-v47'; // luôn tăng cùng VERSION trong sw.js và astro.js?v=
+    const APP_VER = 'azimuth-v48'; // luôn tăng cùng VERSION trong sw.js và astro.js?v=
     const checkUpdate = async () => {
       if (!navigator.onLine || document.hidden) return;
       try {
