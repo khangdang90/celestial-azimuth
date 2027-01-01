@@ -247,6 +247,9 @@
   #cal button{min-height:36px;padding:0;background:none;border-color:transparent;box-shadow:none;font-variant-numeric:tabular-nums} #cal .ch button{width:36px;font-size:18px}
   #cal button:hover{border-color:var(--fg2)} #cal .now{border-color:var(--accent-tx,var(--accent))} #cal .cg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg);font-weight:700}
   #cal .ct{display:block;margin:8px auto 0;padding:0 16px} #cal button:disabled{opacity:.3;cursor:default} body.night #cal{background:#0e0000;border-color:#4a0d0d}
+  /* Tab "Cách tính": từng bước, công thức rồi thay số */
+  .step{padding:12px 0;border-bottom:1px solid var(--border)} .step b{display:block;margin-bottom:4px} .step p{margin:4px 0;font-size:14px;color:var(--fg2)}
+  .step code{display:block;font-family:var(--mono);font-size:13.5px;line-height:1.6;overflow-wrap:anywhere} .step code:last-child{font-weight:700;font-size:15px}
   .kpi.sm .v{font-size:20px} /* LHA, Dec: chữ nhỏ hơn Zn / Hc */
   #sheetEdit{margin-top:12px;font-size:14px} #sheetEdit[hidden]{display:none}
   #themes{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:6px 0 10px}
@@ -491,6 +494,12 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
   <!-- KẾT QUẢ / RESULT -->
   <section class="card" id="resultCard" aria-labelledby="h-res">
     <h2 id="h-res" data-i18n="h_res"></h2>
+    <div class="tabs" role="tablist">
+      <button role="tab" id="tabRes" aria-selected="true" aria-controls="paneRes" data-i18n="h_res"></button>
+      <button role="tab" id="tabHow" aria-selected="false" aria-controls="paneHow" data-i18n="how_tab"></button>
+    </div>
+    <div id="paneHow" role="tabpanel" aria-labelledby="tabHow" hidden></div>
+    <div id="paneRes" role="tabpanel" aria-labelledby="tabRes">
     <div id="result" aria-live="polite"></div>
     <details class="more" id="resMore">
       <summary data-i18n="more_res"></summary>
@@ -498,6 +507,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
       <p class="note" data-i18n="note"></p>
       <p class="note" data-i18n="lim_note"></p>
     </details>
+    </div>
   </section>
 
   <!-- BẦU TRỜI / SKY VIEW -->
@@ -582,11 +592,11 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
   <button data-theme="t2"><i style="background:linear-gradient(90deg,#B3DEE9 34%,#002740 34% 67%,#FD6A6D 67%)"></i><span data-i18n="th_2"></span></button>
   <button data-theme="t3"><i style="background:linear-gradient(90deg,#FAECD4 34%,#75102A 34% 67%,#FDC009 67%)"></i><span data-i18n="th_3"></span></button>
 </div>
-<label class="sw"><input type="checkbox" role="switch" id="fx" checked><i></i><span data-i18n="fx"></span></label><br>© 2026 Khang Dang &middot; v1.25<br><button id="sheetEdit" hidden></button></footer>
+<label class="sw"><input type="checkbox" role="switch" id="fx" checked><i></i><span data-i18n="fx"></span></label><br>© 2026 Khang Dang &middot; v1.26<br><button id="sheetEdit" hidden></button></footer>
 <div id="cal" popover role="dialog"></div>
 <button id="updBar" data-i18n="upd" hidden></button>
 
-<script src="astro.js?v=52"></script><!-- ?v= luôn cùng số với VERSION trong sw.js -->
+<script src="astro.js?v=53"></script><!-- ?v= luôn cùng số với VERSION trong sw.js -->
 <script>
 (function () {
   'use strict';
@@ -606,7 +616,13 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
       choose_body: 'Chọn thiên thể',
       h_brg: '4 · Observed bearing (Phương vị đo — tuỳ chọn)', brg_ph: 'vd 124.5',
       brg_hint: 'Nhập phương vị đọc trên la bàn (azimuth circle / pelorus) tại đúng thời điểm ở mục 2.',
-      h_res: 'Kết quả',
+      h_res: 'Kết quả', how_tab: 'Cách tính',
+      how_eph: 'App tính vị trí thiên thể theo giờ UTC, thay cho việc tra Nautical Almanac (lịch thiên văn hàng hải).',
+      how_lha: 'Kinh độ Đông thì cộng, kinh độ Tây thì trừ. Kết quả đưa về 0°–360°.', how_sign: 'Lat và Dec: N dương, S âm.',
+      how_moon: 'Mặt Trăng ở gần nên phải hiệu chỉnh parallax (thị sai), dùng HP (Horizontal Parallax).',
+      how_w: 'LHA nhỏ hơn 180°: thiên thể ở phía Tây → Zn = 360° − Z', how_e: 'LHA từ 180° trở lên: thiên thể ở phía Đông → Zn = Z',
+      how_pole: 'Ở sát cực hoặc thiên thể ngay thiên đỉnh, công thức này không dùng được.', how_err: 'Sai số la bàn: dương là E, âm là W',
+      how_none: 'Nhập Gyro bearing hoặc Magnetic bearing để xem bước này.', how_round: 'App tính bằng số chưa làm tròn, nên bấm máy theo số hiện ở đây có thể lệch nhẹ ở chữ số cuối. Khi thiên thể gần chính Bắc hoặc chính Nam, phép tính cos Z rất nhạy nên có thể lệch nhiều hơn.',
       note: 'Zn = True Azimuth (phương vị thật), Hc = Computed altitude (độ cao tính toán, tâm thiên thể, chưa hiệu chỉnh khúc xạ). ' +
         'Error = Zn − Bearing; dương = <b>E</b> (la bàn chỉ thấp), âm = <b>W</b> (la bàn chỉ cao). ' +
         'So với USNO và JPL Horizons, Zn lệch tối đa khoảng 0.03° (thử 2026–2030). ΔT giả định 69 s. ' +
@@ -695,7 +711,13 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
       choose_body: 'Select body',
       h_brg: '4 · Observed bearing (optional)', brg_ph: 'e.g. 124.5',
       brg_hint: 'Bearing read on the compass (azimuth circle / pelorus) at the exact time in section 2.',
-      h_res: 'Result',
+      h_res: 'Result', how_tab: 'How it is calculated',
+      how_eph: 'The app computes the position of the body from UTC, in place of looking it up in the Nautical Almanac.',
+      how_lha: 'Add east longitude, subtract west longitude. The result is brought into 0°–360°.', how_sign: 'Lat and Dec: N is positive, S is negative.',
+      how_moon: 'The Moon is close, so parallax must be applied, using HP (Horizontal Parallax).',
+      how_w: 'LHA below 180°: the body is to the west → Zn = 360° − Z', how_e: 'LHA 180° or more: the body is to the east → Zn = Z',
+      how_pole: 'This formula cannot be used at the pole or with the body at the zenith.', how_err: 'Compass error: plus is E, minus is W',
+      how_none: 'Enter a gyro bearing or a magnetic bearing to see this step.', how_round: 'The app uses unrounded values, so working from the figures shown here may differ slightly in the last digit. When the body is close to due north or south, cos Z is very sensitive and the difference can be larger.',
       note: 'Zn = True Azimuth, Hc = Computed altitude (centre of body, no refraction). ' +
         'Error = Zn − Bearing; positive = <b>E</b> (compass reads low), negative = <b>W</b> (compass reads high). ' +
         'Against USNO and JPL Horizons, Zn differs by at most about 0.03° (tested 2026–2030). ΔT assumed 69 s. ' +
@@ -943,13 +965,28 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
   function savePos() { // nhớ vị trí và ZD cho lần mở sau
     try { localStorage.setItem('lastPos', JSON.stringify(POS_IDS.concat('zd').map(i => $(i).value))); } catch (e) {}
   }
+  // Tab "Cách tính": từng bước với đúng số đang nhập
+  function howHtml(b, r, p, errSteps) {
+    const rad = Math.PI / 180, f = x => (x < 0 ? '(−' + Math.abs(x).toFixed(5) + ')' : x.toFixed(5)), g = r.hcGeo == null ? r.hc : r.hcGeo; // Mặt Trăng: Zn tính từ Hc địa tâm
+    const sL = Math.sin(p.lat * rad), cL = Math.cos(p.lat * rad), sD = Math.sin(r.dec * rad), cD = Math.cos(r.dec * rad), cT = Math.cos(r.lha * rad), sH = Math.sin(g * rad), cH = Math.cos(g * rad);
+    const wrap = x => x >= 360 ? ' − 360°' : x < 0 ? ' + 360°' : '', star = b.group === 'star', moon = r.hcGeo != null, west = r.lha < 180;
+    const steps = [
+      ['GHA, Dec', `<p>${t('how_eph')}</p>` + (star ? `<code>GHA = GHA Aries + SHA</code><code>= ${dm(r.ghaAries)} + ${dm(r.sha)}${wrap(r.ghaAries + r.sha)}</code>` : '') + `<code>GHA = ${dm(r.gha)} · Dec = ${decNS(r.dec)}</code>`],
+      ['LHA (Local Hour Angle)', `<p>${t('how_lha')}</p><code>LHA = GHA ${p.lon < 0 ? '− Long W' : '+ Long E'}</code><code>= ${dm(r.gha)} ${p.lon < 0 ? '−' : '+'} ${dm(Math.abs(p.lon))}${wrap(r.gha + p.lon)}</code><code>LHA = ${dm(r.lha)}</code>`],
+      ['Hc (Altitude)', `<p>${t('how_sign')}</p><code>sin Hc = sin Lat × sin Dec + cos Lat × cos Dec × cos LHA</code><code>= ${f(sL)} × ${f(sD)} + ${f(cL)} × ${f(cD)} × ${f(cT)}</code><code>= ${f(sH)}</code>` +
+        (moon ? `<code>Hc′ = ${dm(g)}</code><p>${t('how_moon')}</p><code>tan Hc = (sin Hc′ − sin HP) / cos Hc′</code><code>HP = ${dm(r.hp)}</code>` : '') + `<code>Hc = ${dm(r.hc)}</code>`],
+      ['Zn (True Azimuth)', cL * cH < 1e-6 ? `<p>${t('how_pole')}</p><code>Zn = ${r.zn.toFixed(2)}°</code>` : `<code>cos Z = (sin Dec − sin Lat × sin Hc${moon ? '′' : ''}) / (cos Lat × cos Hc${moon ? '′' : ''})</code><code>= (${f(sD)} − ${f(sL)} × ${f(sH)}) / (${f(cL)} × ${f(cH)})</code><code>= ${f((sD - sL * sH) / (cL * cH))}</code><code>Z = ${(west ? (360 - r.zn) % 360 : r.zn).toFixed(2)}°</code><p>${t(west ? 'how_w' : 'how_e')}</p><code>Zn = ${r.zn.toFixed(2)}°</code>`],
+      ['Error = Zn − Bearing', errSteps.length ? `<p>${t('how_err')}</p>${errSteps.map(x => `<code>${x}</code>`).join('')}` : `<p>${t('how_none')}</p>`]
+    ];
+    return `<div style="font-weight:600">${b.name}</div>` + steps.map(([h, x], i) => `<div class="step"><b>${i + 1}. ${h}</b>${x}</div>`).join('') + `<p class="note">${t('how_round')}</p>`;
+  }
   function render() {
     scheduleSky();
     const out = $('result');
     const p = readPos(), tm = readUtc();
     $('utcLine').textContent = tm.date ? `UTC: ${fmtHMS(tm.date)}` : '';
     $('sunLine').innerHTML = p.err || tm.err || !Astro.sunRiseSet ? '' : sunText(tm.date, p); // mạng chậm có thể còn astro.js cũ → chỉ ẩn dòng này
-    if (p.err || tm.err) { out.innerHTML = `<div class="warn bad">${p.err || tm.err}</div>`; $('resTable').innerHTML = ''; $('pinName').innerHTML = `<span style="color:var(--err)">${p.err || tm.err}</span>`; ['pinZn', 'pinHc', 'pinErr'].forEach(i => { $(i).textContent = '—'; $(i).className = ''; }); return; }
+    if (p.err || tm.err) { out.innerHTML = $('paneHow').innerHTML = `<div class="warn bad">${p.err || tm.err}</div>`; $('resTable').innerHTML = ''; $('pinName').innerHTML = `<span style="color:var(--err)">${p.err || tm.err}</span>`; ['pinZn', 'pinHc', 'pinErr'].forEach(i => { $(i).textContent = '—'; $(i).className = ''; }); return; }
     if (document.activeElement !== $('pinBrg')) $('pinBrg').value = $('brg').value; // đồng bộ ô chính → ô ghim
     const id = $('body').value;
     const b = Astro.BODIES.find(x => x.id === id);
@@ -976,9 +1013,11 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
       `<div class="law"><b>${t('lim_basis')}: ${t('lim_ref_' + type)}</b>${t('lim_req_' + type)} <a href="#refCard">${t('ref_more')}</a></div>`;
     const limWarns = [];
     let errHtml = '', big = false;
+    const errSteps = []; // phép trừ của từng la bàn, cho tab "Cách tính"
     let pinLbl = 'Gyro Err', pinVal = null, pinLim = null; // số hiện ở ô sai số trên thanh ghim
     if (brgOk) {
       const e = Astro.compassError(r.zn, brg), l = limOf('gyro', e);
+      errSteps.push(`Gyro: ${calc(brg)}`);
       errHtml += box(t('gyro_title'), e, [`${calc(brg)} · ${side(e)}`, limLine('gyro', l)]);
       if (l && l.over) limWarns.push(['bad', t('w_lim_gyro')(Math.abs(e).toFixed(2), l.limit.toFixed(2))]);
       pinVal = e; pinLim = l;
@@ -988,8 +1027,10 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     const mb = num('mbrg'), va = num('vari');
     if (mb >= 0 && mb <= 360) {
       const e = Astro.compassError(r.zn, mb);
+      errSteps.push(`Magnetic: ${calc(mb)}`);
       if (va >= 0 && va <= 180) {
         const v = $('varH').value === 'W' ? -va : va, d = Astro.compassError(e, v), l = limOf('mag', d);
+        errSteps.push(`Dev = Error ${ew(e, 2)} − Var ${ew(v, 2)} = ${ew(d, 2)}`);
         errHtml += box(t('dev_title'), d, [`Error: ${calc(mb)}`, `Dev = Error ${ew(e, 2)} − Var ${ew(v, 2)} = ${ew(d, 2)}`, limLine('mag', l)]);
         if (l && l.over) limWarns.push(['bad', t('w_lim_mag')(Math.abs(d).toFixed(2), l.limit.toFixed(2))]);
         big = big || Math.abs(d) > 5;
@@ -1029,6 +1070,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
         ${errHtml}
       </div>
       ${warns.map(([c, w]) => `<div class="warn ${c}">${w}</div>`).join('')}`;
+    $('paneHow').innerHTML = howHtml(b, r, p, errSteps);
     // Bảng chi tiết (GHA, Dec, LHA…) nằm trong mục thu gọn "Chi tiết"
     $('resTable').innerHTML = `
       <div style="font-weight:600;margin:4px 0 6px">${b.name} <span style="color:var(--fg2);font-weight:400">${b.group === 'star' || lang === 'vi' ? b.vn : ''}</span></div>
@@ -1614,6 +1656,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
   }
   $('tabUtc').addEventListener('click', () => setMode('utc'));
   $('tabZt').addEventListener('click', () => setMode('zt'));
+  ['tabRes', 'tabHow'].forEach(id => $(id).addEventListener('click', () => { const how = id === 'tabHow'; $('tabHow').setAttribute('aria-selected', how); $('tabRes').setAttribute('aria-selected', !how); $('paneHow').hidden = !how; $('paneRes').hidden = how; }));
   $('nowBtn').addEventListener('click', setNow);
   $('gpsBtn').addEventListener('click', getGps);
   $('gpsUse').addEventListener('click', () => { gpsStop(); useGps(gpsCoarse); });
@@ -1652,7 +1695,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
     // Có bản mới? So VERSION trong sw.js trên mạng với APP_VER của trang đang mở.
     // Kiểm tra lúc mở app, lúc quay lại app (từ nền) và lúc có mạng trở lại.
-    const APP_VER = 'azimuth-v52'; // luôn tăng cùng VERSION trong sw.js và astro.js?v=
+    const APP_VER = 'azimuth-v53'; // luôn tăng cùng VERSION trong sw.js và astro.js?v=
     const checkUpdate = async () => {
       if (!navigator.onLine || document.hidden) return;
       try {
