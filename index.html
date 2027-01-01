@@ -601,11 +601,11 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
   <button data-theme="t2"><i style="background:linear-gradient(90deg,#B3DEE9 34%,#002740 34% 67%,#FD6A6D 67%)"></i><span data-i18n="th_2"></span></button>
   <button data-theme="t3"><i style="background:linear-gradient(90deg,#FAECD4 34%,#75102A 34% 67%,#FDC009 67%)"></i><span data-i18n="th_3"></span></button>
 </div>
-<label class="sw"><input type="checkbox" role="switch" id="fx" checked><i></i><span data-i18n="fx"></span></label><br>© 2026 Khang Dang &middot; v1.33<br><button id="sheetEdit" hidden></button></footer>
+<label class="sw"><input type="checkbox" role="switch" id="fx" checked><i></i><span data-i18n="fx"></span></label><br>© 2026 Khang Dang &middot; v1.34<br><button id="sheetEdit" hidden></button></footer>
 <div id="cal" popover role="dialog"></div>
 <button id="updBar" data-i18n="upd" hidden></button>
 
-<script src="astro.js?v=60"></script><!-- ?v= luôn cùng số với VERSION trong sw.js -->
+<script src="astro.js?v=61"></script><!-- ?v= luôn cùng số với VERSION trong sw.js -->
 <script>
 (function () {
   'use strict';
@@ -846,6 +846,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
   }
   const deg1 = x => { const s = x.toFixed(1); return s === '-0.0' ? '0.0' : s; };
   const zn1 = x => { const s = x.toFixed(1); return (s === '360.0' ? '0.0' : s).padStart(5, '0'); }; // phương vị viết đủ 3 chữ số: 008.2
+  const zn2 = x => { const s = x.toFixed(2); return s === '360.00' ? '0.00' : s; }; // tab "Cách tính": 359.996 → 0.00, không ghi 360.00
   const decNS = x => `${x >= 0 ? 'N' : 'S'} ${dm(Math.abs(x))}`;
   const fmtHMS = d => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`;
 
@@ -1008,14 +1009,14 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
       eq('tan Z', fr('sin LHA', `${mul('cos Lat', 'tan Dec')}${then('−', 'sin Lat', 'cos LHA')}`)) +
       eq('', fr(f(sT), `${mul(f(cL), f(tD))}${then('−', f(aL), f(cT))}`), 1) + (Math.abs(den) < 1e-4 ? '' : eq('', fr(f(sT), one(den)), 1) + eq('', one(sT / den), 1)) +
       (den < 0 ? `<p>${t('how_add')}</p>` : '') + eq('Z', deg(raw) + (den < 0 ? ` + 180° = ${zTxt}` : '')) +
-      `<p>${t('how_name')}</p>` + eq('Z', `${south ? 'S' : 'N'} ${zTxt} ${west ? 'W' : 'E'}`) + eq('Zn', conv ? `${conv}Z = ${conv}${zTxt}` : 'Z') + ans(`Zn = ${r.zn.toFixed(2)}°`) + '</div>';
+      `<p>${t('how_name')}</p>` + eq('Z', `${south ? 'S' : 'N'} ${zTxt} ${west ? 'W' : 'E'}`) + eq('Zn', conv ? `${conv}Z = ${conv}${zTxt}` : 'Z') + ans(`Zn = ${zn2(r.zn)}°`) + '</div>';
     // Cách 2 (altitude azimuth): chỉ cách này cần Hc
     const hcCalc = `<p>${t('how_sign')}</p>` + eq('sin Hc', `${mul('sin Lat', 'sin Dec')}${then('+', 'cos Lat', 'cos Dec', 'cos LHA')}`) + eq('', `${mul(f(sL), f(sD))}${then('+', f(cL), f(cD), f(cT))}`, 1) + eq('', one(sH), 1) +
       (moon ? eq('Hc′', dm(g)) + `<p>${t('how_moon')}</p>` + eq('tan Hc', fr('sin Hc′ − sin HP', 'cos Hc′')) + eq('HP', dm(r.hp)) + eq('', fr(`${f(sH)} − ${f(Math.sin(r.hp * rad))}`, f(cH)), 1) : '') + ans(`Hc = ${dm(r.hc)}`);
     const cosZ = (sD - sL * sH) / (cL * cH), zA = (west ? (360 - r.zn) % 360 : r.zn).toFixed(2) + '°';
     const altAz = `<div class="mth"><b>${t('how_m2')}</b>${hcCalc}` + (cL * cH < 1e-6 ? `<p>${t('how_pole')}</p>` :
       eq('cos Z', fr(`sin Dec${then('−', 'sin Lat', 'sin ' + hP)}`, mul('cos Lat', 'cos ' + hP))) + eq('', fr(`${f(sD)}${then('−', f(sL), f(sH))}`, mul(f(cL), f(cH))), 1) + eq('', fr(one(sD - sL * sH), one(cL * cH)), 1) + eq('', one(cosZ), 1) +
-      eq('Z', zA) + `<p>${t(west ? 'how_w' : 'how_e')}</p>` + eq('Zn', west ? `360° − ${zA}` : 'Z') + ans(`Zn = ${r.zn.toFixed(2)}°`)) + '</div>';
+      eq('Z', zA) + `<p>${t(west ? 'how_w' : 'how_e')}</p>` + eq('Zn', west ? `360° − ${zA}` : 'Z') + ans(`Zn = ${zn2(r.zn)}°`)) + '</div>';
     // Tuổi trăng: làm tròn đến phút để phép trừ hiện ra khớp từng số
     const MIN = 60000, ageHtml = () => {
       const t1 = Math.floor(date.getTime() / MIN), t0 = Math.min(Math.round(age.newMoon / MIN), t1), n = t1 - t0, d = Math.floor(n / 1440), h = Math.floor(n % 1440 / 60), m = n % 60, hm = x => fmtHMS(new Date(x * MIN)).slice(0, 16);
@@ -1750,7 +1751,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
     // Có bản mới? So VERSION trong sw.js trên mạng với APP_VER của trang đang mở.
     // Kiểm tra lúc mở app, lúc quay lại app (từ nền) và lúc có mạng trở lại.
-    const APP_VER = 'azimuth-v60'; // luôn tăng cùng VERSION trong sw.js và astro.js?v=
+    const APP_VER = 'azimuth-v61'; // luôn tăng cùng VERSION trong sw.js và astro.js?v=
     const checkUpdate = async () => {
       if (!navigator.onLine || document.hidden) return;
       try {

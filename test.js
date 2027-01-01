@@ -128,10 +128,10 @@ every('lúc mọc/lặn mép trên Mặt Trời ở chân trời', 40, () => ({ 
   for (const k of ['rise', 'set']) { const h = ms => { const r = A.compute('sun', new Date(ms), c.lat, c.lon); return r.hc + r.sd + 34 / 60; }; if (Math.abs(h(s[k])) > 0.01 || (h(s[k] + 60000) > h(s[k])) !== (k === 'rise')) return `${k} sai`; }
   return ''; });
 // Chữ hiện trên màn hình: lấy đúng hàm trong index.html ra thử, đọc ngược lại phải ra số cũ
-const src = require('fs').readFileSync(__dirname + '/index.html', 'utf8'), show = new Function(src.match(/function dm\(x[\s\S]*?\n  }/)[0] + src.match(/const zn1 = .*/)[0] + '\nreturn { dm, zn1 };')();
-every('độ-phút và Zn hiện đúng, không có 60.0′ hay 360°', 5000, () => ({ x: rnd(0, 1) < 0.3 ? pick([0, 59.9999, 359.9999, 359.95, 359.949, 9.99999]) : rnd(0, 360) }), c => {
-  const s = show.dm(c.x), m = s.match(/^(\d+)°(\d\d\.\d)′$/), z = show.zn1(c.x);
-  return m && +m[1] < 360 && +m[2] < 60 && Math.abs(wrap(+m[1] + m[2] / 60 - c.x)) <= 0.0501 / 60 && /^\d{3}\.\d$/.test(z) && +z < 360 && Math.abs(wrap(z - c.x)) <= 0.0501 ? '' : `${s} / ${z}`; });
+const src = require('fs').readFileSync(__dirname + '/index.html', 'utf8'), show = new Function(src.match(/function dm\(x[\s\S]*?\n  }/)[0] + src.match(/const zn1 = .*\s*const zn2 = .*/)[0] + '\nreturn { dm, zn1, zn2 };')();
+every('độ-phút và Zn hiện đúng, không có 60.0′ hay 360°', 5000, () => ({ x: rnd(0, 1) < 0.3 ? pick([0, 59.9999, 359.9999, 359.95, 359.949, 359.995, 359.9949, 9.99999]) : rnd(0, 360) }), c => {
+  const s = show.dm(c.x), m = s.match(/^(\d+)°(\d\d\.\d)′$/), z = show.zn1(c.x), y = show.zn2(c.x);
+  return m && +m[1] < 360 && +m[2] < 60 && Math.abs(wrap(+m[1] + m[2] / 60 - c.x)) <= 0.0501 / 60 && /^\d{3}\.\d$/.test(z) && +z < 360 && Math.abs(wrap(z - c.x)) <= 0.0501 && /^\d+\.\d\d$/.test(y) && +y < 360 && Math.abs(wrap(y - c.x)) <= 0.00501 ? '' : `${s} / ${z} / ${y}`; });
 
 // Số phiên bản phải giống nhau ở 3 chỗ, nếu không app offline hỏng hoặc thanh cập nhật hiện hoài
 const fs = require('fs'), rd = f => fs.readFileSync(__dirname + '/' + f, 'utf8');
