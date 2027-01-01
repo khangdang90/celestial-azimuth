@@ -592,11 +592,11 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
   <button data-theme="t2"><i style="background:linear-gradient(90deg,#B3DEE9 34%,#002740 34% 67%,#FD6A6D 67%)"></i><span data-i18n="th_2"></span></button>
   <button data-theme="t3"><i style="background:linear-gradient(90deg,#FAECD4 34%,#75102A 34% 67%,#FDC009 67%)"></i><span data-i18n="th_3"></span></button>
 </div>
-<label class="sw"><input type="checkbox" role="switch" id="fx" checked><i></i><span data-i18n="fx"></span></label><br>© 2026 Khang Dang &middot; v1.26<br><button id="sheetEdit" hidden></button></footer>
+<label class="sw"><input type="checkbox" role="switch" id="fx" checked><i></i><span data-i18n="fx"></span></label><br>© 2026 Khang Dang &middot; v1.27<br><button id="sheetEdit" hidden></button></footer>
 <div id="cal" popover role="dialog"></div>
 <button id="updBar" data-i18n="upd" hidden></button>
 
-<script src="astro.js?v=53"></script><!-- ?v= luôn cùng số với VERSION trong sw.js -->
+<script src="astro.js?v=54"></script><!-- ?v= luôn cùng số với VERSION trong sw.js -->
 <script>
 (function () {
   'use strict';
@@ -620,9 +620,12 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
       how_eph: 'App tính vị trí thiên thể theo giờ UTC, thay cho việc tra Nautical Almanac (lịch thiên văn hàng hải).',
       how_lha: 'Kinh độ Đông thì cộng, kinh độ Tây thì trừ. Kết quả đưa về 0°–360°.', how_sign: 'Lat và Dec: N dương, S âm.',
       how_moon: 'Mặt Trăng ở gần nên phải hiệu chỉnh parallax (thị sai), dùng HP (Horizontal Parallax).',
+      how_m1: 'Cách 1: theo độ cao (altitude azimuth)', how_m2: 'Cách 2: theo góc giờ, không cần Hc (time azimuth)',
+      how_ta: 'Lat luôn dương. Dec dương khi cùng tên với Lat (cùng N hoặc cùng S), âm khi khác tên. LHA lớn hơn 180° thì dùng 360° − LHA.',
+      how_add: 'Z ra âm → cộng 180°', how_name: 'Đặt tên Z: chữ đầu theo Lat (N/S), chữ sau là W khi LHA nhỏ hơn 180°, E khi lớn hơn.',
       how_w: 'LHA nhỏ hơn 180°: thiên thể ở phía Tây → Zn = 360° − Z', how_e: 'LHA từ 180° trở lên: thiên thể ở phía Đông → Zn = Z',
       how_pole: 'Ở sát cực hoặc thiên thể ngay thiên đỉnh, công thức này không dùng được.', how_err: 'Sai số la bàn: dương là E, âm là W',
-      how_none: 'Nhập Gyro bearing hoặc Magnetic bearing để xem bước này.', how_round: 'App tính bằng số chưa làm tròn, nên bấm máy theo số hiện ở đây có thể lệch nhẹ ở chữ số cuối. Khi thiên thể gần chính Bắc hoặc chính Nam, phép tính cos Z rất nhạy nên có thể lệch nhiều hơn.',
+      how_none: 'Nhập Gyro bearing hoặc Magnetic bearing để xem bước này.', how_round: 'App tính bằng số chưa làm tròn, nên bấm máy theo số hiện ở đây có thể lệch nhẹ ở chữ số cuối. Khi thiên thể gần chính Bắc hoặc chính Nam, phép tính cos Z (cách 1) rất nhạy, nên dùng cách 2.',
       note: 'Zn = True Azimuth (phương vị thật), Hc = Computed altitude (độ cao tính toán, tâm thiên thể, chưa hiệu chỉnh khúc xạ). ' +
         'Error = Zn − Bearing; dương = <b>E</b> (la bàn chỉ thấp), âm = <b>W</b> (la bàn chỉ cao). ' +
         'So với USNO và JPL Horizons, Zn lệch tối đa khoảng 0.03° (thử 2026–2030). ΔT giả định 69 s. ' +
@@ -715,9 +718,12 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
       how_eph: 'The app computes the position of the body from UTC, in place of looking it up in the Nautical Almanac.',
       how_lha: 'Add east longitude, subtract west longitude. The result is brought into 0°–360°.', how_sign: 'Lat and Dec: N is positive, S is negative.',
       how_moon: 'The Moon is close, so parallax must be applied, using HP (Horizontal Parallax).',
+      how_m1: 'Method 1: from altitude (altitude azimuth)', how_m2: 'Method 2: from hour angle, Hc not needed (time azimuth)',
+      how_ta: 'Lat is always positive. Dec is positive when it has the same name as Lat (both N or both S), negative when contrary. If LHA is greater than 180°, use 360° − LHA.',
+      how_add: 'Z is negative → add 180°', how_name: 'Name Z: first letter from Lat (N/S), last letter W when LHA is below 180°, E when above.',
       how_w: 'LHA below 180°: the body is to the west → Zn = 360° − Z', how_e: 'LHA 180° or more: the body is to the east → Zn = Z',
       how_pole: 'This formula cannot be used at the pole or with the body at the zenith.', how_err: 'Compass error: plus is E, minus is W',
-      how_none: 'Enter a gyro bearing or a magnetic bearing to see this step.', how_round: 'The app uses unrounded values, so working from the figures shown here may differ slightly in the last digit. When the body is close to due north or south, cos Z is very sensitive and the difference can be larger.',
+      how_none: 'Enter a gyro bearing or a magnetic bearing to see this step.', how_round: 'The app uses unrounded values, so working from the figures shown here may differ slightly in the last digit. When the body is close to due north or south, cos Z (method 1) is very sensitive, so use method 2.',
       note: 'Zn = True Azimuth, Hc = Computed altitude (centre of body, no refraction). ' +
         'Error = Zn − Bearing; positive = <b>E</b> (compass reads low), negative = <b>W</b> (compass reads high). ' +
         'Against USNO and JPL Horizons, Zn differs by at most about 0.03° (tested 2026–2030). ΔT assumed 69 s. ' +
@@ -970,12 +976,19 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     const rad = Math.PI / 180, f = x => (x < 0 ? '(−' + Math.abs(x).toFixed(5) + ')' : x.toFixed(5)), g = r.hcGeo == null ? r.hc : r.hcGeo; // Mặt Trăng: Zn tính từ Hc địa tâm
     const sL = Math.sin(p.lat * rad), cL = Math.cos(p.lat * rad), sD = Math.sin(r.dec * rad), cD = Math.cos(r.dec * rad), cT = Math.cos(r.lha * rad), sH = Math.sin(g * rad), cH = Math.cos(g * rad);
     const wrap = x => x >= 360 ? ' − 360°' : x < 0 ? ' + 360°' : '', star = b.group === 'star', moon = r.hcGeo != null, west = r.lha < 180;
+    // Cách 2 (time azimuth): Lat dương, Dec theo cùng / khác tên, t = góc giờ tính từ kinh tuyến về phía gần (0–180°)
+    const south = p.lat < 0, aL = Math.abs(sL), sg = south ? -1 : 1, tD = sg * sD / cD, tA = west ? r.lha : 360 - r.lha, sT = Math.sin(tA * rad), den = cL * tD - aL * cT;
+    const z2 = Math.atan2(sT, den) / rad, nm = `${south ? 'S' : 'N'} ${z2.toFixed(2)}° ${west ? 'W' : 'E'}`, raw = z2 - (den < 0 ? 180 : 0);
+    const conv = south ? (west ? '180° + Z' : '180° − Z') : (west ? '360° − Z' : 'Z');
+    const timeAz = `<p style="margin-top:12px"><b>${t('how_m2')}</b>${t('how_ta')}</p><code>tan Z = sin LHA / (cos Lat × tan Dec − sin Lat × cos LHA)</code>` + (west ? '' : `<code>360° − ${dm(r.lha)} = ${dm(tA)}</code>`) +
+      `<code>= ${f(sT)} / (${f(cL)} × ${f(tD)} − ${f(aL)} × ${f(cT)})</code><code>Z = ${raw < 0 ? '−' : ''}${Math.abs(raw).toFixed(2)}°</code>` + (den < 0 ? `<p>${t('how_add')}</p><code>Z = ${z2.toFixed(2)}°</code>` : '') +
+      `<p>${t('how_name')}</p><code>Z = ${nm} → Zn = ${conv}</code><code>Zn = ${r.zn.toFixed(2)}°</code>`;
     const steps = [
       ['GHA, Dec', `<p>${t('how_eph')}</p>` + (star ? `<code>GHA = GHA Aries + SHA</code><code>= ${dm(r.ghaAries)} + ${dm(r.sha)}${wrap(r.ghaAries + r.sha)}</code>` : '') + `<code>GHA = ${dm(r.gha)} · Dec = ${decNS(r.dec)}</code>`],
       ['LHA (Local Hour Angle)', `<p>${t('how_lha')}</p><code>LHA = GHA ${p.lon < 0 ? '− Long W' : '+ Long E'}</code><code>= ${dm(r.gha)} ${p.lon < 0 ? '−' : '+'} ${dm(Math.abs(p.lon))}${wrap(r.gha + p.lon)}</code><code>LHA = ${dm(r.lha)}</code>`],
       ['Hc (Altitude)', `<p>${t('how_sign')}</p><code>sin Hc = sin Lat × sin Dec + cos Lat × cos Dec × cos LHA</code><code>= ${f(sL)} × ${f(sD)} + ${f(cL)} × ${f(cD)} × ${f(cT)}</code><code>= ${f(sH)}</code>` +
         (moon ? `<code>Hc′ = ${dm(g)}</code><p>${t('how_moon')}</p><code>tan Hc = (sin Hc′ − sin HP) / cos Hc′</code><code>HP = ${dm(r.hp)}</code>` : '') + `<code>Hc = ${dm(r.hc)}</code>`],
-      ['Zn (True Azimuth)', cL * cH < 1e-6 ? `<p>${t('how_pole')}</p><code>Zn = ${r.zn.toFixed(2)}°</code>` : `<code>cos Z = (sin Dec − sin Lat × sin Hc${moon ? '′' : ''}) / (cos Lat × cos Hc${moon ? '′' : ''})</code><code>= (${f(sD)} − ${f(sL)} × ${f(sH)}) / (${f(cL)} × ${f(cH)})</code><code>= ${f((sD - sL * sH) / (cL * cH))}</code><code>Z = ${(west ? (360 - r.zn) % 360 : r.zn).toFixed(2)}°</code><p>${t(west ? 'how_w' : 'how_e')}</p><code>Zn = ${r.zn.toFixed(2)}°</code>`],
+      ['Zn (True Azimuth)', `<p><b>${t('how_m1')}</b></p>` + (cL * cH < 1e-6 ? `<p>${t('how_pole')}</p><code>Zn = ${r.zn.toFixed(2)}°</code>` : `<code>cos Z = (sin Dec − sin Lat × sin Hc${moon ? '′' : ''}) / (cos Lat × cos Hc${moon ? '′' : ''})</code><code>= (${f(sD)} − ${f(sL)} × ${f(sH)}) / (${f(cL)} × ${f(cH)})</code><code>= ${f((sD - sL * sH) / (cL * cH))}</code><code>Z = ${(west ? (360 - r.zn) % 360 : r.zn).toFixed(2)}°</code><p>${t(west ? 'how_w' : 'how_e')}</p><code>Zn = ${r.zn.toFixed(2)}°</code>`) + timeAz],
       ['Error = Zn − Bearing', errSteps.length ? `<p>${t('how_err')}</p>${errSteps.map(x => `<code>${x}</code>`).join('')}` : `<p>${t('how_none')}</p>`]
     ];
     return `<div style="font-weight:600">${b.name}</div>` + steps.map(([h, x], i) => `<div class="step"><b>${i + 1}. ${h}</b>${x}</div>`).join('') + `<p class="note">${t('how_round')}</p>`;
@@ -1695,7 +1708,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
     // Có bản mới? So VERSION trong sw.js trên mạng với APP_VER của trang đang mở.
     // Kiểm tra lúc mở app, lúc quay lại app (từ nền) và lúc có mạng trở lại.
-    const APP_VER = 'azimuth-v53'; // luôn tăng cùng VERSION trong sw.js và astro.js?v=
+    const APP_VER = 'azimuth-v54'; // luôn tăng cùng VERSION trong sw.js và astro.js?v=
     const checkUpdate = async () => {
       if (!navigator.onLine || document.hidden) return;
       try {
