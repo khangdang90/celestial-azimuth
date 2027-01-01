@@ -88,6 +88,11 @@ for (const [d, la, lo, z, rise, set] of [['2026-12-23', 10.75, 106.7, 7, '06:07'
   console.log(`${ok ? 'OK  ' : 'FAIL'} mọc/lặn ${d} ${la},${lo}: ${got} (USNO ${rise} ${set})`);
 }
 
+// New Moon — Meeus ex.49.a: JDE 2443192.65118 (1977-02-18 03:37:42 TD); app dùng ΔT cố định nên so theo JDE
+const nmJde = A.jdFromDate(new Date(A.moonAge(new Date('1977-02-25T00:00:00Z')).newMoon)) + A.DELTA_T / 86400, nmMin = (nmJde - 2443192.65118) * 1440;
+if (Math.abs(nmMin) > 2) fail++;
+console.log(`${Math.abs(nmMin) > 2 ? 'FAIL' : 'OK  '} New Moon 1977-02-18: lệch ${nmMin.toFixed(2)} phút`);
+
 // Số phiên bản phải giống nhau ở 3 chỗ, nếu không app offline hỏng hoặc thanh cập nhật hiện hoài
 const fs = require('fs'), rd = f => fs.readFileSync(__dirname + '/' + f, 'utf8');
 const vs = [rd('sw.js').match(/VERSION = 'azimuth-v(\d+)'/)[1], rd('index.html').match(/APP_VER = 'azimuth-v(\d+)'/)[1], rd('index.html').match(/astro\.js\?v=(\d+)"/)[1]];

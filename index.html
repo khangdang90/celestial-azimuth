@@ -600,11 +600,11 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
   <button data-theme="t2"><i style="background:linear-gradient(90deg,#B3DEE9 34%,#002740 34% 67%,#FD6A6D 67%)"></i><span data-i18n="th_2"></span></button>
   <button data-theme="t3"><i style="background:linear-gradient(90deg,#FAECD4 34%,#75102A 34% 67%,#FDC009 67%)"></i><span data-i18n="th_3"></span></button>
 </div>
-<label class="sw"><input type="checkbox" role="switch" id="fx" checked><i></i><span data-i18n="fx"></span></label><br>© 2026 Khang Dang &middot; v1.31<br><button id="sheetEdit" hidden></button></footer>
+<label class="sw"><input type="checkbox" role="switch" id="fx" checked><i></i><span data-i18n="fx"></span></label><br>© 2026 Khang Dang &middot; v1.32<br><button id="sheetEdit" hidden></button></footer>
 <div id="cal" popover role="dialog"></div>
 <button id="updBar" data-i18n="upd" hidden></button>
 
-<script src="astro.js?v=58"></script><!-- ?v= luôn cùng số với VERSION trong sw.js -->
+<script src="astro.js?v=59"></script><!-- ?v= luôn cùng số với VERSION trong sw.js -->
 <script>
 (function () {
   'use strict';
@@ -628,6 +628,10 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
       how_eph: 'App tính vị trí thiên thể theo giờ UTC, thay cho việc tra Nautical Almanac (lịch thiên văn hàng hải).',
       how_lha: 'Kinh độ Đông thì cộng, kinh độ Tây thì trừ. Kết quả đưa về 0°–360°.', how_sign: 'Lat và Dec: N dương, S âm.',
       how_moon: 'Mặt Trăng ở gần nên phải hiệu chỉnh parallax (thị sai), dùng HP (Horizontal Parallax).',
+      age_h: 'Tuổi trăng (Moon’s age)', age_k: 'Tuổi trăng', age_days: 'ngày', age_hm: (d, h, m) => `${d} ngày ${h} giờ ${m} phút`, age_lit: 'phần sáng',
+      age_how: 'Tuổi trăng là số ngày đã qua kể từ New Moon (trăng mới, ngày sóc) gần nhất. New Moon là lúc kinh độ hoàng đạo (ecliptic longitude) của Mặt Trăng và Mặt Trời bằng nhau, app tự tìm giờ này.',
+      age_note: 'Một chu kỳ trăng trung bình 29.53 ngày. Giờ New Moon của app có thể lệch vài phút.',
+      age_ph: ['Trăng mới (New Moon)', 'Lưỡi liềm đầu tháng (Waxing Crescent)', 'Bán nguyệt đầu tháng (First Quarter)', 'Trăng khuyết đầu tháng (Waxing Gibbous)', 'Trăng tròn (Full Moon)', 'Trăng khuyết cuối tháng (Waning Gibbous)', 'Bán nguyệt cuối tháng (Last Quarter)', 'Lưỡi liềm cuối tháng (Waning Crescent)'],
       how_m1: 'Cách 1: theo góc giờ, không cần Hc (time azimuth)', how_m2: 'Cách 2: theo độ cao Hc (altitude azimuth)',
       how_ta: 'Lat luôn dương. Dec dương khi cùng tên với Lat (cùng N hoặc cùng S), âm khi khác tên. LHA lớn hơn 180° thì dùng 360° − LHA.',
       how_add: 'Z ra âm → cộng 180°', how_name: 'Đặt tên Z: chữ đầu theo Lat (N/S), chữ sau là W khi LHA nhỏ hơn 180°, E khi lớn hơn.',
@@ -726,6 +730,10 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
       how_eph: 'The app computes the position of the body from UTC, in place of looking it up in the Nautical Almanac.',
       how_lha: 'Add east longitude, subtract west longitude. The result is brought into 0°–360°.', how_sign: 'Lat and Dec: N is positive, S is negative.',
       how_moon: 'The Moon is close, so parallax must be applied, using HP (Horizontal Parallax).',
+      age_h: 'Moon’s age', age_k: 'Moon’s age', age_days: 'days', age_hm: (d, h, m) => `${d} d ${h} h ${m} min`, age_lit: 'illuminated',
+      age_how: 'The Moon’s age is the number of days since the last New Moon. New Moon is when the Moon and the Sun have the same ecliptic longitude; the app finds this time.',
+      age_note: 'The mean lunar cycle is 29.53 days. The New Moon time given by the app may be a few minutes off.',
+      age_ph: ['New Moon', 'Waxing Crescent', 'First Quarter', 'Waxing Gibbous', 'Full Moon', 'Waning Gibbous', 'Last Quarter', 'Waning Crescent'],
       how_m1: 'Method 1: from hour angle, Hc not needed (time azimuth)', how_m2: 'Method 2: from altitude Hc (altitude azimuth)',
       how_ta: 'Lat is always positive. Dec is positive when it has the same name as Lat (both N or both S), negative when contrary. If LHA is greater than 180°, use 360° − LHA.',
       how_add: 'Z is negative → add 180°', how_name: 'Name Z: first letter from Lat (N/S), last letter W when LHA is below 180°, E when above.',
@@ -979,15 +987,17 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
   function savePos() { // nhớ vị trí và ZD cho lần mở sau
     try { localStorage.setItem('lastPos', JSON.stringify(POS_IDS.concat('zd').map(i => $(i).value))); } catch (e) {}
   }
+  // Pha trăng theo góc Trăng – Mặt Trời; 4 pha chính tính trong khoảng ±6° (khoảng nửa ngày)
+  const phaseName = el => { const n = Math.round(el / 90); return t('age_ph')[Math.abs(el - 90 * n) <= 6 ? n % 4 * 2 : Math.floor(el / 90) * 2 + 1]; };
   // Tab "Cách tính": từng bước với đúng số đang nhập
-  function howHtml(b, r, p, errSteps) {
+  function howHtml(b, r, p, errSteps, age, date) {
     const rad = Math.PI / 180, f = x => (x < 0 ? '(−' + Math.abs(x).toFixed(5) + ')' : x.toFixed(5)), g = r.hcGeo == null ? r.hc : r.hcGeo; // Mặt Trăng: Zn tính từ Hc địa tâm
     const sL = Math.sin(p.lat * rad), cL = Math.cos(p.lat * rad), sD = Math.sin(r.dec * rad), cD = Math.cos(r.dec * rad), cT = Math.cos(r.lha * rad), sH = Math.sin(g * rad), cH = Math.cos(g * rad);
     const star = b.group === 'star', moon = r.hcGeo != null, west = r.lha < 180, hP = moon ? 'Hc′' : 'Hc';
     // mảnh ghép để trình bày; dấu "/" trong phân số chỉ dành cho trình đọc màn hình
     const mul = (...a) => `<span class="nw">${a.join(' × ')}</span>`, then = (op, ...a) => ` <span class="nw">${op} ${a.join(' × ')}</span>`, fr = (n, d) => `<span class="fr"><span>${n}</span><i> / </i><span>${d}</span></span>`;
     const eq = (l, x, num) => `<div class="eq${num ? ' num' : ''}"><span>${l} =</span><span>${x}</span></div>`, ans = x => `<div class="ans">${x}</div>`, one = x => f(x).replace(/[()]/g, ''), deg = x => `${x < 0 ? '−' : ''}${Math.abs(x).toFixed(2)}°`;
-    const col = rows => `<div class="col">${rows.map(a => a ? `<span>${a[0]}</span><span>${a[1]}</span><span class="v">${a[2]}</span>` : '<hr>').join('')}</div>`;
+    const col = rows => `<div class="col">${rows.map(a => a && a[1] === null ? `<span class="v" style="grid-column:1/-1">${a[2]}</span>` : a ? `<span>${a[0]}</span><span>${a[1]}</span><span class="v">${a[2]}</span>` : '<hr>').join('')}</div>`;
     const turn = x => x >= 360 ? [['−', '', '360°00.0′']] : x < 0 ? [['+', '', '360°00.0′']] : [];
     // Cách 1 (time azimuth): Lat dương, Dec theo cùng / khác tên, tA = góc giờ tính từ kinh tuyến về phía gần (0–180°)
     const south = p.lat < 0, aL = Math.abs(sL), tD = (south ? -1 : 1) * sD / cD, tA = west ? r.lha : 360 - r.lha, sT = Math.sin(tA * rad), den = cL * tD - aL * cT;
@@ -1005,12 +1015,19 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     const altAz = `<div class="mth"><b>${t('how_m2')}</b>${hcCalc}` + (cL * cH < 1e-6 ? `<p>${t('how_pole')}</p>` :
       eq('cos Z', fr(`sin Dec${then('−', 'sin Lat', 'sin ' + hP)}`, mul('cos Lat', 'cos ' + hP))) + eq('', fr(`${f(sD)}${then('−', f(sL), f(sH))}`, mul(f(cL), f(cH))), 1) + eq('', fr(one(sD - sL * sH), one(cL * cH)), 1) + eq('', one(cosZ), 1) +
       eq('Z', zA) + `<p>${t(west ? 'how_w' : 'how_e')}</p>` + eq('Zn', west ? `360° − ${zA}` : 'Z') + ans(`Zn = ${r.zn.toFixed(2)}°`)) + '</div>';
+    // Tuổi trăng: làm tròn đến phút để phép trừ hiện ra khớp từng số
+    const MIN = 60000, ageHtml = () => {
+      const t1 = Math.floor(date.getTime() / MIN), t0 = Math.min(Math.round(age.newMoon / MIN), t1), n = t1 - t0, d = Math.floor(n / 1440), h = Math.floor(n % 1440 / 60), m = n % 60, hm = x => fmtHMS(new Date(x * MIN)).slice(0, 16);
+      return `<p>${t('age_how')}</p>` + col([['', 'UTC', hm(t1)], ['−', 'New Moon', hm(t0)], null, ['', null, t('age_hm')(d, h, m)]]) +
+        eq('', `${d} + ${fr(`${h} × 60 + ${m}`, '24 × 60')}`) + ans(`${t('age_k')} = ${(n / 1440).toFixed(1)} ${t('age_days')}`) + `<p>${phaseName(age.elong)} · ${Math.round(age.illum * 100)}% ${t('age_lit')}</p><p>${t('age_note')}</p>`;
+    };
     const steps = [
       ['GHA, Dec', `<p>${t('how_eph')}</p>` + (star ? col([['', 'GHA Aries', dm(r.ghaAries)], ['+', 'SHA', dm(r.sha)], ...turn(r.ghaAries + r.sha), null, ['', 'GHA', dm(r.gha)]]) : '') + ans(`GHA = ${dm(r.gha)}<br>Dec = ${decNS(r.dec)}`)],
       ['LHA (Local Hour Angle)', `<p>${t('how_lha')}</p>` + col([['', 'GHA', dm(r.gha)], [p.lon < 0 ? '−' : '+', p.lon < 0 ? 'Long W' : 'Long E', dm(Math.abs(p.lon))], ...turn(r.gha + p.lon), null, ['', 'LHA', dm(r.lha)]]) + ans(`LHA = ${dm(r.lha)}`)],
       ['Zn (True Azimuth)', timeAz + altAz],
       ['Error = Zn − Bearing', errSteps.length ? `<p>${t('how_err')}</p>` + errSteps.map(([rows, a]) => col(rows) + ans(a)).join('') : `<p>${t('how_none')}</p>`]
     ];
+    if (age) steps.push([t('age_h'), ageHtml()]);
     return (`<div style="font-weight:600">${b.name}</div>` + steps.map(([h, x], i) => `<div class="step"><b>${i + 1}. ${h}</b>${x}</div>`).join('') + `<p class="note">${t('how_round')}</p>`).replace(/([ >])-(\d)/g, '$1−$2'); // dấu trừ cùng một kiểu
   }
   function render() {
@@ -1079,6 +1096,8 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
 
     const rows = [[t('t_gha'), dm(r.gha)], [t('t_dec'), decNS(r.dec)], [t('t_lha'), dm(r.lha)]];
     if (b.group === 'star') { rows.unshift([t('t_sha'), dm(r.sha)]); rows.unshift([t('t_aries'), dm(r.ghaAries)]); }
+    const age = Astro.moonAge ? Astro.moonAge(tm.date) : null; // mạng chậm có thể còn astro.js cũ → ẩn tuổi trăng
+    if (id === 'moon' && age) rows.push([t('age_k'), `${age.age.toFixed(1)} ${t('age_days')}`]);
     if (id === 'moon') { rows.push([t('t_hp'), dm(r.hp)]); rows.push([t('t_hcgeo'), dm(r.hcGeo)]); }
     if (r.sd) rows.push([t('t_sd'), `${(r.sd * 60).toFixed(1)}′`]);
     rows.push([t('t_pos'), `${decNS(p.lat)}  ${p.lon >= 0 ? 'E' : 'W'} ${dm(Math.abs(p.lon))}`]);
@@ -1105,7 +1124,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
         ${errHtml}
       </div>
       ${warns.map(([c, w]) => `<div class="warn ${c}">${w}</div>`).join('')}`;
-    $('paneHow').innerHTML = howHtml(b, r, p, errSteps);
+    $('paneHow').innerHTML = howHtml(b, r, p, errSteps, age, tm.date);
     // Bảng chi tiết (GHA, Dec, LHA…) nằm trong mục thu gọn "Chi tiết"
     $('resTable').innerHTML = `
       <div style="font-weight:600;margin:4px 0 6px">${b.name} <span style="color:var(--fg2);font-weight:400">${b.group === 'star' || lang === 'vi' ? b.vn : ''}</span></div>
@@ -1730,7 +1749,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
     // Có bản mới? So VERSION trong sw.js trên mạng với APP_VER của trang đang mở.
     // Kiểm tra lúc mở app, lúc quay lại app (từ nền) và lúc có mạng trở lại.
-    const APP_VER = 'azimuth-v58'; // luôn tăng cùng VERSION trong sw.js và astro.js?v=
+    const APP_VER = 'azimuth-v59'; // luôn tăng cùng VERSION trong sw.js và astro.js?v=
     const checkUpdate = async () => {
       if (!navigator.onLine || document.hidden) return;
       try {
