@@ -592,11 +592,11 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
   <button data-theme="t2"><i style="background:linear-gradient(90deg,#B3DEE9 34%,#002740 34% 67%,#FD6A6D 67%)"></i><span data-i18n="th_2"></span></button>
   <button data-theme="t3"><i style="background:linear-gradient(90deg,#FAECD4 34%,#75102A 34% 67%,#FDC009 67%)"></i><span data-i18n="th_3"></span></button>
 </div>
-<label class="sw"><input type="checkbox" role="switch" id="fx" checked><i></i><span data-i18n="fx"></span></label><br>© 2026 Khang Dang &middot; v1.28<br><button id="sheetEdit" hidden></button></footer>
+<label class="sw"><input type="checkbox" role="switch" id="fx" checked><i></i><span data-i18n="fx"></span></label><br>© 2026 Khang Dang &middot; v1.29<br><button id="sheetEdit" hidden></button></footer>
 <div id="cal" popover role="dialog"></div>
 <button id="updBar" data-i18n="upd" hidden></button>
 
-<script src="astro.js?v=55"></script><!-- ?v= luôn cùng số với VERSION trong sw.js -->
+<script src="astro.js?v=56"></script><!-- ?v= luôn cùng số với VERSION trong sw.js -->
 <script>
 (function () {
   'use strict';
@@ -983,12 +983,12 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     const timeAz = `<p><b>${t('how_m1')}</b>${t('how_ta')}</p><code>tan Z = sin LHA / (cos Lat × tan Dec − sin Lat × cos LHA)</code>` + (west ? '' : `<code>360° − ${dm(r.lha)} = ${dm(tA)}</code>`) +
       `<code>= ${f(sT)} / (${f(cL)} × ${f(tD)} − ${f(aL)} × ${f(cT)})</code><code>Z = ${raw < 0 ? '−' : ''}${Math.abs(raw).toFixed(2)}°</code>` + (den < 0 ? `<p>${t('how_add')}</p><code>Z = ${z2.toFixed(2)}°</code>` : '') +
       `<p>${t('how_name')}</p><code>Z = ${nm} → Zn = ${conv}</code><code>Zn = ${r.zn.toFixed(2)}°</code>`;
+    const hcCalc = `<p>${t('how_sign')}</p><code>sin Hc = sin Lat × sin Dec + cos Lat × cos Dec × cos LHA</code><code>= ${f(sL)} × ${f(sD)} + ${f(cL)} × ${f(cD)} × ${f(cT)}</code><code>= ${f(sH)}</code>` +
+        (moon ? `<code>Hc′ = ${dm(g)}</code><p>${t('how_moon')}</p><code>tan Hc = (sin Hc′ − sin HP) / cos Hc′</code><code>HP = ${dm(r.hp)}</code>` : '') + `<code>Hc = ${dm(r.hc)}</code>`; // chỉ cách 2 cần Hc
     const steps = [
       ['GHA, Dec', `<p>${t('how_eph')}</p>` + (star ? `<code>GHA = GHA Aries + SHA</code><code>= ${dm(r.ghaAries)} + ${dm(r.sha)}${wrap(r.ghaAries + r.sha)}</code>` : '') + `<code>GHA = ${dm(r.gha)} · Dec = ${decNS(r.dec)}</code>`],
       ['LHA (Local Hour Angle)', `<p>${t('how_lha')}</p><code>LHA = GHA ${p.lon < 0 ? '− Long W' : '+ Long E'}</code><code>= ${dm(r.gha)} ${p.lon < 0 ? '−' : '+'} ${dm(Math.abs(p.lon))}${wrap(r.gha + p.lon)}</code><code>LHA = ${dm(r.lha)}</code>`],
-      ['Hc (Altitude)', `<p>${t('how_sign')}</p><code>sin Hc = sin Lat × sin Dec + cos Lat × cos Dec × cos LHA</code><code>= ${f(sL)} × ${f(sD)} + ${f(cL)} × ${f(cD)} × ${f(cT)}</code><code>= ${f(sH)}</code>` +
-        (moon ? `<code>Hc′ = ${dm(g)}</code><p>${t('how_moon')}</p><code>tan Hc = (sin Hc′ − sin HP) / cos Hc′</code><code>HP = ${dm(r.hp)}</code>` : '') + `<code>Hc = ${dm(r.hc)}</code>`],
-      ['Zn (True Azimuth)', timeAz + `<p style="margin-top:12px"><b>${t('how_m2')}</b></p>` + (cL * cH < 1e-6 ? `<p>${t('how_pole')}</p><code>Zn = ${r.zn.toFixed(2)}°</code>` : `<code>cos Z = (sin Dec − sin Lat × sin Hc${moon ? '′' : ''}) / (cos Lat × cos Hc${moon ? '′' : ''})</code><code>= (${f(sD)} − ${f(sL)} × ${f(sH)}) / (${f(cL)} × ${f(cH)})</code><code>= ${f((sD - sL * sH) / (cL * cH))}</code><code>Z = ${(west ? (360 - r.zn) % 360 : r.zn).toFixed(2)}°</code><p>${t(west ? 'how_w' : 'how_e')}</p><code>Zn = ${r.zn.toFixed(2)}°</code>`)],
+      ['Zn (True Azimuth)', timeAz + `<p style="margin-top:12px"><b>${t('how_m2')}</b></p>` + hcCalc + (cL * cH < 1e-6 ? `<p>${t('how_pole')}</p><code>Zn = ${r.zn.toFixed(2)}°</code>` : `<code>cos Z = (sin Dec − sin Lat × sin Hc${moon ? '′' : ''}) / (cos Lat × cos Hc${moon ? '′' : ''})</code><code>= (${f(sD)} − ${f(sL)} × ${f(sH)}) / (${f(cL)} × ${f(cH)})</code><code>= ${f((sD - sL * sH) / (cL * cH))}</code><code>Z = ${(west ? (360 - r.zn) % 360 : r.zn).toFixed(2)}°</code><p>${t(west ? 'how_w' : 'how_e')}</p><code>Zn = ${r.zn.toFixed(2)}°</code>`)],
       ['Error = Zn − Bearing', errSteps.length ? `<p>${t('how_err')}</p>${errSteps.map(x => `<code>${x}</code>`).join('')}` : `<p>${t('how_none')}</p>`]
     ];
     return `<div style="font-weight:600">${b.name}</div>` + steps.map(([h, x], i) => `<div class="step"><b>${i + 1}. ${h}</b>${x}</div>`).join('') + `<p class="note">${t('how_round')}</p>`;
@@ -1708,7 +1708,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
     // Có bản mới? So VERSION trong sw.js trên mạng với APP_VER của trang đang mở.
     // Kiểm tra lúc mở app, lúc quay lại app (từ nền) và lúc có mạng trở lại.
-    const APP_VER = 'azimuth-v55'; // luôn tăng cùng VERSION trong sw.js và astro.js?v=
+    const APP_VER = 'azimuth-v56'; // luôn tăng cùng VERSION trong sw.js và astro.js?v=
     const checkUpdate = async () => {
       if (!navigator.onLine || document.hidden) return;
       try {
