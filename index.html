@@ -249,7 +249,14 @@
   #cal .ct{display:block;margin:8px auto 0;padding:0 16px} #cal button:disabled{opacity:.3;cursor:default} body.night #cal{background:#0e0000;border-color:#4a0d0d}
   /* Tab "Cách tính": từng bước, công thức rồi thay số */
   .step{padding:12px 0;border-bottom:1px solid var(--border)} .step b{display:block;margin-bottom:4px} .step p{margin:4px 0;font-size:14px;color:var(--fg2)}
-  .step code{display:block;font-family:var(--mono);font-size:13.5px;line-height:1.6;overflow-wrap:anywhere} .step code:last-child{font-weight:700;font-size:15px}
+  /* Phép tính: .eq = một dòng (vế trái | vế phải), .fr = phân số, .col = cộng trừ xếp cột, .ans = kết quả */
+  .eq{display:grid;grid-template-columns:58px minmax(0,1fr);gap:6px;align-items:center;margin:8px 0;font-size:15px;line-height:1.5;font-variant-numeric:tabular-nums} .eq>:first-child{text-align:right;white-space:nowrap}
+  .nw{white-space:nowrap} .fr{display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;max-width:100%} .fr>span{padding:2px 4px} .fr>span:last-child{border-top:1.5px solid currentColor}
+  .fr i{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)} .eq.num{font-size:13.5px}
+  .col{display:grid;grid-template-columns:auto 1fr auto;gap:2px 8px;max-width:290px;margin:8px 0;font-size:15px;font-variant-numeric:tabular-nums} .col .v{text-align:right;font-family:var(--mono)} .col hr{grid-column:1/-1;width:100%;margin:4px 0;border:0;border-top:1.5px solid currentColor}
+  .ans{display:table;margin:8px 0 4px;padding:6px 12px;border-radius:10px;background:var(--law,rgba(255,255,255,.07));border-left:3px solid var(--accent);font-family:var(--mono);font-size:16px;font-weight:700} body.night .ans{background:#240404}
+  .mth{margin-top:12px} .mth + .mth{margin-top:18px;padding-top:14px;border-top:1px dashed var(--border)} .mth>b{color:var(--accent-tx,var(--accent))}
+  @media (max-width:375px){.eq{font-size:13.5px} .eq.num{font-size:12px}}
   .kpi.sm .v{font-size:20px} /* LHA, Dec: chữ nhỏ hơn Zn / Hc */
   #sheetEdit{margin-top:12px;font-size:14px} #sheetEdit[hidden]{display:none}
   #themes{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:6px 0 10px}
@@ -593,11 +600,11 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
   <button data-theme="t2"><i style="background:linear-gradient(90deg,#B3DEE9 34%,#002740 34% 67%,#FD6A6D 67%)"></i><span data-i18n="th_2"></span></button>
   <button data-theme="t3"><i style="background:linear-gradient(90deg,#FAECD4 34%,#75102A 34% 67%,#FDC009 67%)"></i><span data-i18n="th_3"></span></button>
 </div>
-<label class="sw"><input type="checkbox" role="switch" id="fx" checked><i></i><span data-i18n="fx"></span></label><br>© 2026 Khang Dang &middot; v1.30<br><button id="sheetEdit" hidden></button></footer>
+<label class="sw"><input type="checkbox" role="switch" id="fx" checked><i></i><span data-i18n="fx"></span></label><br>© 2026 Khang Dang &middot; v1.31<br><button id="sheetEdit" hidden></button></footer>
 <div id="cal" popover role="dialog"></div>
 <button id="updBar" data-i18n="upd" hidden></button>
 
-<script src="astro.js?v=57"></script><!-- ?v= luôn cùng số với VERSION trong sw.js -->
+<script src="astro.js?v=58"></script><!-- ?v= luôn cùng số với VERSION trong sw.js -->
 <script>
 (function () {
   'use strict';
@@ -976,23 +983,35 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
   function howHtml(b, r, p, errSteps) {
     const rad = Math.PI / 180, f = x => (x < 0 ? '(−' + Math.abs(x).toFixed(5) + ')' : x.toFixed(5)), g = r.hcGeo == null ? r.hc : r.hcGeo; // Mặt Trăng: Zn tính từ Hc địa tâm
     const sL = Math.sin(p.lat * rad), cL = Math.cos(p.lat * rad), sD = Math.sin(r.dec * rad), cD = Math.cos(r.dec * rad), cT = Math.cos(r.lha * rad), sH = Math.sin(g * rad), cH = Math.cos(g * rad);
-    const wrap = x => x >= 360 ? ' − 360°' : x < 0 ? ' + 360°' : '', star = b.group === 'star', moon = r.hcGeo != null, west = r.lha < 180;
-    // Cách 1 (time azimuth): Lat dương, Dec theo cùng / khác tên, t = góc giờ tính từ kinh tuyến về phía gần (0–180°)
-    const south = p.lat < 0, aL = Math.abs(sL), sg = south ? -1 : 1, tD = sg * sD / cD, tA = west ? r.lha : 360 - r.lha, sT = Math.sin(tA * rad), den = cL * tD - aL * cT;
-    const z2 = Math.atan2(sT, den) / rad, nm = `${south ? 'S' : 'N'} ${z2.toFixed(2)}° ${west ? 'W' : 'E'}`, raw = z2 - (den < 0 ? 180 : 0);
-    const conv = south ? (west ? '180° + Z' : '180° − Z') : (west ? '360° − Z' : 'Z');
-    const timeAz = `<p><b>${t('how_m1')}</b>${t('how_ta')}</p><code>tan Z = sin LHA / (cos Lat × tan Dec − sin Lat × cos LHA)</code>` + (west ? '' : `<code>360° − ${dm(r.lha)} = ${dm(tA)}</code>`) +
-      `<code>= ${f(sT)} / (${f(cL)} × ${f(tD)} − ${f(aL)} × ${f(cT)})</code><code>Z = ${raw < 0 ? '−' : ''}${Math.abs(raw).toFixed(2)}°</code>` + (den < 0 ? `<p>${t('how_add')}</p><code>Z = ${z2.toFixed(2)}°</code>` : '') +
-      `<p>${t('how_name')}</p><code>Z = ${nm} → Zn = ${conv}</code><code>Zn = ${r.zn.toFixed(2)}°</code>`;
-    const hcCalc = `<p>${t('how_sign')}</p><code>sin Hc = sin Lat × sin Dec + cos Lat × cos Dec × cos LHA</code><code>= ${f(sL)} × ${f(sD)} + ${f(cL)} × ${f(cD)} × ${f(cT)}</code><code>= ${f(sH)}</code>` +
-        (moon ? `<code>Hc′ = ${dm(g)}</code><p>${t('how_moon')}</p><code>tan Hc = (sin Hc′ − sin HP) / cos Hc′</code><code>HP = ${dm(r.hp)}</code>` : '') + `<code>Hc = ${dm(r.hc)}</code>`; // chỉ cách 2 cần Hc
+    const star = b.group === 'star', moon = r.hcGeo != null, west = r.lha < 180, hP = moon ? 'Hc′' : 'Hc';
+    // mảnh ghép để trình bày; dấu "/" trong phân số chỉ dành cho trình đọc màn hình
+    const mul = (...a) => `<span class="nw">${a.join(' × ')}</span>`, then = (op, ...a) => ` <span class="nw">${op} ${a.join(' × ')}</span>`, fr = (n, d) => `<span class="fr"><span>${n}</span><i> / </i><span>${d}</span></span>`;
+    const eq = (l, x, num) => `<div class="eq${num ? ' num' : ''}"><span>${l} =</span><span>${x}</span></div>`, ans = x => `<div class="ans">${x}</div>`, one = x => f(x).replace(/[()]/g, ''), deg = x => `${x < 0 ? '−' : ''}${Math.abs(x).toFixed(2)}°`;
+    const col = rows => `<div class="col">${rows.map(a => a ? `<span>${a[0]}</span><span>${a[1]}</span><span class="v">${a[2]}</span>` : '<hr>').join('')}</div>`;
+    const turn = x => x >= 360 ? [['−', '', '360°00.0′']] : x < 0 ? [['+', '', '360°00.0′']] : [];
+    // Cách 1 (time azimuth): Lat dương, Dec theo cùng / khác tên, tA = góc giờ tính từ kinh tuyến về phía gần (0–180°)
+    const south = p.lat < 0, aL = Math.abs(sL), tD = (south ? -1 : 1) * sD / cD, tA = west ? r.lha : 360 - r.lha, sT = Math.sin(tA * rad), den = cL * tD - aL * cT;
+    const z2 = Math.atan2(sT, den) / rad, raw = z2 - (den < 0 ? 180 : 0), zTxt = z2.toFixed(2) + '°';
+    const conv = south ? (west ? '180° + ' : '180° − ') : west ? '360° − ' : '';
+    const timeAz = `<div class="mth"><b>${t('how_m1')}</b><p>${t('how_ta')}</p>` + (west ? '' : col([['', '', '360°00.0′'], ['−', 'LHA', dm(r.lha)], null, ['', '', dm(tA)]])) +
+      eq('tan Z', fr('sin LHA', `${mul('cos Lat', 'tan Dec')}${then('−', 'sin Lat', 'cos LHA')}`)) +
+      eq('', fr(f(sT), `${mul(f(cL), f(tD))}${then('−', f(aL), f(cT))}`), 1) + (Math.abs(den) < 1e-4 ? '' : eq('', fr(f(sT), one(den)), 1) + eq('', one(sT / den), 1)) +
+      (den < 0 ? `<p>${t('how_add')}</p>` : '') + eq('Z', deg(raw) + (den < 0 ? ` + 180° = ${zTxt}` : '')) +
+      `<p>${t('how_name')}</p>` + eq('Z', `${south ? 'S' : 'N'} ${zTxt} ${west ? 'W' : 'E'}`) + eq('Zn', conv ? `${conv}Z = ${conv}${zTxt}` : 'Z') + ans(`Zn = ${r.zn.toFixed(2)}°`) + '</div>';
+    // Cách 2 (altitude azimuth): chỉ cách này cần Hc
+    const hcCalc = `<p>${t('how_sign')}</p>` + eq('sin Hc', `${mul('sin Lat', 'sin Dec')}${then('+', 'cos Lat', 'cos Dec', 'cos LHA')}`) + eq('', `${mul(f(sL), f(sD))}${then('+', f(cL), f(cD), f(cT))}`, 1) + eq('', one(sH), 1) +
+      (moon ? eq('Hc′', dm(g)) + `<p>${t('how_moon')}</p>` + eq('tan Hc', fr('sin Hc′ − sin HP', 'cos Hc′')) + eq('HP', dm(r.hp)) + eq('', fr(`${f(sH)} − ${f(Math.sin(r.hp * rad))}`, f(cH)), 1) : '') + ans(`Hc = ${dm(r.hc)}`);
+    const cosZ = (sD - sL * sH) / (cL * cH), zA = (west ? (360 - r.zn) % 360 : r.zn).toFixed(2) + '°';
+    const altAz = `<div class="mth"><b>${t('how_m2')}</b>${hcCalc}` + (cL * cH < 1e-6 ? `<p>${t('how_pole')}</p>` :
+      eq('cos Z', fr(`sin Dec${then('−', 'sin Lat', 'sin ' + hP)}`, mul('cos Lat', 'cos ' + hP))) + eq('', fr(`${f(sD)}${then('−', f(sL), f(sH))}`, mul(f(cL), f(cH))), 1) + eq('', fr(one(sD - sL * sH), one(cL * cH)), 1) + eq('', one(cosZ), 1) +
+      eq('Z', zA) + `<p>${t(west ? 'how_w' : 'how_e')}</p>` + eq('Zn', west ? `360° − ${zA}` : 'Z') + ans(`Zn = ${r.zn.toFixed(2)}°`)) + '</div>';
     const steps = [
-      ['GHA, Dec', `<p>${t('how_eph')}</p>` + (star ? `<code>GHA = GHA Aries + SHA</code><code>= ${dm(r.ghaAries)} + ${dm(r.sha)}${wrap(r.ghaAries + r.sha)}</code>` : '') + `<code>GHA = ${dm(r.gha)} · Dec = ${decNS(r.dec)}</code>`],
-      ['LHA (Local Hour Angle)', `<p>${t('how_lha')}</p><code>LHA = GHA ${p.lon < 0 ? '− Long W' : '+ Long E'}</code><code>= ${dm(r.gha)} ${p.lon < 0 ? '−' : '+'} ${dm(Math.abs(p.lon))}${wrap(r.gha + p.lon)}</code><code>LHA = ${dm(r.lha)}</code>`],
-      ['Zn (True Azimuth)', timeAz + `<p style="margin-top:12px"><b>${t('how_m2')}</b></p>` + hcCalc + (cL * cH < 1e-6 ? `<p>${t('how_pole')}</p><code>Zn = ${r.zn.toFixed(2)}°</code>` : `<code>cos Z = (sin Dec − sin Lat × sin Hc${moon ? '′' : ''}) / (cos Lat × cos Hc${moon ? '′' : ''})</code><code>= (${f(sD)} − ${f(sL)} × ${f(sH)}) / (${f(cL)} × ${f(cH)})</code><code>= ${f((sD - sL * sH) / (cL * cH))}</code><code>Z = ${(west ? (360 - r.zn) % 360 : r.zn).toFixed(2)}°</code><p>${t(west ? 'how_w' : 'how_e')}</p><code>Zn = ${r.zn.toFixed(2)}°</code>`)],
-      ['Error = Zn − Bearing', errSteps.length ? `<p>${t('how_err')}</p>${errSteps.map(x => `<code>${x}</code>`).join('')}` : `<p>${t('how_none')}</p>`]
+      ['GHA, Dec', `<p>${t('how_eph')}</p>` + (star ? col([['', 'GHA Aries', dm(r.ghaAries)], ['+', 'SHA', dm(r.sha)], ...turn(r.ghaAries + r.sha), null, ['', 'GHA', dm(r.gha)]]) : '') + ans(`GHA = ${dm(r.gha)}<br>Dec = ${decNS(r.dec)}`)],
+      ['LHA (Local Hour Angle)', `<p>${t('how_lha')}</p>` + col([['', 'GHA', dm(r.gha)], [p.lon < 0 ? '−' : '+', p.lon < 0 ? 'Long W' : 'Long E', dm(Math.abs(p.lon))], ...turn(r.gha + p.lon), null, ['', 'LHA', dm(r.lha)]]) + ans(`LHA = ${dm(r.lha)}`)],
+      ['Zn (True Azimuth)', timeAz + altAz],
+      ['Error = Zn − Bearing', errSteps.length ? `<p>${t('how_err')}</p>` + errSteps.map(([rows, a]) => col(rows) + ans(a)).join('') : `<p>${t('how_none')}</p>`]
     ];
-    return `<div style="font-weight:600">${b.name}</div>` + steps.map(([h, x], i) => `<div class="step"><b>${i + 1}. ${h}</b>${x}</div>`).join('') + `<p class="note">${t('how_round')}</p>`;
+    return (`<div style="font-weight:600">${b.name}</div>` + steps.map(([h, x], i) => `<div class="step"><b>${i + 1}. ${h}</b>${x}</div>`).join('') + `<p class="note">${t('how_round')}</p>`).replace(/([ >])-(\d)/g, '$1−$2'); // dấu trừ cùng một kiểu
   }
   function render() {
     scheduleSky();
@@ -1017,8 +1036,10 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
       const e = Astro.compassError(r.zn, b);
       const wrap = r.zn - b % 360; // hai phương vị nằm hai bên hướng Bắc → cộng 360 vào số nhỏ
       const znTxt = (r.zn + (wrap < -180 ? 360 : 0)).toFixed(2), brgTxt = +(b % 360 + (wrap > 180 ? 360 : 0)).toFixed(2);
+      calc.rows = [['', 'Zn', znTxt + '°'], ['−', 'Bearing', (+brgTxt).toFixed(2) + '°'], null, ['', 'Error', `${e >= 0 ? '+' : '−'}${Math.abs(e).toFixed(2)}°`]]; // xếp cột cho tab "Cách tính"
       return `Zn ${znTxt}° − ${brgTxt}° = ${e >= 0 ? '+' : ''}${e.toFixed(2)}°`;
     };
+    const errStep = (name, b, e) => { calc(b); return [calc.rows, `${name} Error = ${ew(e, 2)}`]; };
     const side = e => Math.abs(e) < 0.05 ? t('negl') : e > 0 ? t('low') : t('high');
     // null = không so: thiên thể dưới chân trời (không ngắm được, số nhập có chỗ sai) hoặc mạng chậm còn astro.js cũ
     const limOf = (type, x) => r.hc < BELOW || !Astro.compassLimit ? null : Astro.compassLimit(type, x, p.lat);
@@ -1031,7 +1052,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     let pinLbl = 'Gyro Err', pinVal = null, pinLim = null; // số hiện ở ô sai số trên thanh ghim
     if (brgOk) {
       const e = Astro.compassError(r.zn, brg), l = limOf('gyro', e);
-      errSteps.push(`Gyro: ${calc(brg)}`);
+      errSteps.push(errStep('Gyro', brg, e));
       errHtml += box(t('gyro_title'), e, [`${calc(brg)} · ${side(e)}`, limLine('gyro', l)]);
       if (l && l.over) limWarns.push(['bad', t('w_lim_gyro')(Math.abs(e).toFixed(2), l.limit.toFixed(2))]);
       pinVal = e; pinLim = l;
@@ -1041,10 +1062,10 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     const mb = num('mbrg'), va = num('vari');
     if (mb >= 0 && mb <= 360) {
       const e = Astro.compassError(r.zn, mb);
-      errSteps.push(`Magnetic: ${calc(mb)}`);
+      errSteps.push(errStep('Magnetic', mb, e));
       if (va >= 0 && va <= 180) {
         const v = $('varH').value === 'W' ? -va : va, d = Astro.compassError(e, v), l = limOf('mag', d);
-        errSteps.push(`Dev = Error ${ew(e, 2)} − Var ${ew(v, 2)} = ${ew(d, 2)}`);
+        errSteps.push([[['', 'Error', ew(e, 2)], ['−', 'Var', ew(v, 2)], null, ['', 'Dev', ew(d, 2)]], `Deviation = ${ew(d, 2)}`]);
         errHtml += box(t('dev_title'), d, [`Error: ${calc(mb)}`, `Dev = Error ${ew(e, 2)} − Var ${ew(v, 2)} = ${ew(d, 2)}`, limLine('mag', l)]);
         if (l && l.over) limWarns.push(['bad', t('w_lim_mag')(Math.abs(d).toFixed(2), l.limit.toFixed(2))]);
         big = big || Math.abs(d) > 5;
@@ -1709,7 +1730,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
     // Có bản mới? So VERSION trong sw.js trên mạng với APP_VER của trang đang mở.
     // Kiểm tra lúc mở app, lúc quay lại app (từ nền) và lúc có mạng trở lại.
-    const APP_VER = 'azimuth-v57'; // luôn tăng cùng VERSION trong sw.js và astro.js?v=
+    const APP_VER = 'azimuth-v58'; // luôn tăng cùng VERSION trong sw.js và astro.js?v=
     const checkUpdate = async () => {
       if (!navigator.onLine || document.hidden) return;
       try {
