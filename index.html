@@ -247,6 +247,7 @@
   #cal button{min-height:36px;padding:0;background:none;border-color:transparent;box-shadow:none;font-variant-numeric:tabular-nums} #cal .ch button{width:36px;font-size:18px}
   #cal button:hover{border-color:var(--fg2)} #cal .now{border-color:var(--accent-tx,var(--accent))} #cal .cg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg);font-weight:700}
   #cal .ct{display:block;margin:8px auto 0;padding:0 16px} #cal button:disabled{opacity:.3;cursor:default} body.night #cal{background:#0e0000;border-color:#4a0d0d}
+  .kpi.sm .v{font-size:20px} /* LHA, Dec: chữ nhỏ hơn Zn / Hc */
   #sheetEdit{margin-top:12px;font-size:14px} #sheetEdit[hidden]{display:none}
   #themes{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:6px 0 10px}
   #themes button{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;font-size:14px}
@@ -581,11 +582,11 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
   <button data-theme="t2"><i style="background:linear-gradient(90deg,#B3DEE9 34%,#002740 34% 67%,#FD6A6D 67%)"></i><span data-i18n="th_2"></span></button>
   <button data-theme="t3"><i style="background:linear-gradient(90deg,#FAECD4 34%,#75102A 34% 67%,#FDC009 67%)"></i><span data-i18n="th_3"></span></button>
 </div>
-<label class="sw"><input type="checkbox" role="switch" id="fx" checked><i></i><span data-i18n="fx"></span></label><br>© 2026 Khang Dang &middot; v1.24<br><button id="sheetEdit" hidden></button></footer>
+<label class="sw"><input type="checkbox" role="switch" id="fx" checked><i></i><span data-i18n="fx"></span></label><br>© 2026 Khang Dang &middot; v1.25<br><button id="sheetEdit" hidden></button></footer>
 <div id="cal" popover role="dialog"></div>
 <button id="updBar" data-i18n="upd" hidden></button>
 
-<script src="astro.js?v=51"></script><!-- ?v= luôn cùng số với VERSION trong sw.js -->
+<script src="astro.js?v=52"></script><!-- ?v= luôn cùng số với VERSION trong sw.js -->
 <script>
 (function () {
   'use strict';
@@ -1023,6 +1024,8 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
       <div class="big">
         <div class="kpi"><div class="k">Zn — True Azimuth</div><div class="v">${zn1(r.zn)}°</div><div class="s">${dm(r.zn)}</div></div>
         <div class="kpi"><div class="k">Hc — Altitude</div><div class="v">${deg1(r.hc)}°</div><div class="s">${dm(r.hc)}</div></div>
+        <div class="kpi sm"><div class="k">LHA — Local Hour Angle</div><div class="v">${dm(r.lha)}</div></div>
+        <div class="kpi sm"><div class="k">Dec — Declination</div><div class="v">${decNS(r.dec)}</div></div>
         ${errHtml}
       </div>
       ${warns.map(([c, w]) => `<div class="warn ${c}">${w}</div>`).join('')}`;
@@ -1649,7 +1652,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
     // Có bản mới? So VERSION trong sw.js trên mạng với APP_VER của trang đang mở.
     // Kiểm tra lúc mở app, lúc quay lại app (từ nền) và lúc có mạng trở lại.
-    const APP_VER = 'azimuth-v51'; // luôn tăng cùng VERSION trong sw.js và astro.js?v=
+    const APP_VER = 'azimuth-v52'; // luôn tăng cùng VERSION trong sw.js và astro.js?v=
     const checkUpdate = async () => {
       if (!navigator.onLine || document.hidden) return;
       try {
