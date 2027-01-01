@@ -59,7 +59,7 @@
     const lam = g.theta - 0.00569 - 0.00478 * sin(Om);
     const eps = nutation(T).eps0 + 0.00256 * cos(Om);
     const eq = eclToEq(lam, 0, eps);
-    return { ra: eq.ra, dec: eq.dec, distAU: g.R, sd: 0.2666 / g.R };
+    return { ra: eq.ra, dec: eq.dec, distAU: g.R, sd: 0.2666 / g.R, lam };
   }
 
   /* ---------- Mặt Trăng (Meeus ch.47, các số hạng chính) ---------- */
@@ -401,7 +401,16 @@
     return { limit, over: limit != null && +Math.abs(error).toFixed(2) > +limit.toFixed(2) };
   }
 
-  const api = { compute, compassError, compassLimit, sunRiseSet, skyPositions, CONSTELLATIONS, EXTRA, lineKey, BODIES, STARS, jdFromDate, nutation, gast, sun, moon, planet, starApparent, horizontal, norm360, DELTA_T };
+  /** moonAge(Date UTC) → tuổi trăng: số ngày từ New Moon gần nhất (lúc kinh độ hoàng đạo Trăng = Mặt Trời) */
+  function moonAge(date) {
+    const at = ms => { const T = (jdFromDate(new Date(ms)) + DELTA_T / 86400 - 2451545) / 36525, m = moon(T); return { el: norm360(m.lam - sun(T).lam), bet: m.bet }; };
+    const DAY = 86400000, RATE = 360 / 29.530589, now = date.getTime(), cur = at(now); // độ / ngày
+    const near = ms => { for (let i = 0; i < 12; i++) { let e = at(ms).el; if (e > 180) e -= 360; ms -= e / RATE * DAY; if (Math.abs(e) < 1e-5) break; } return ms; };
+    const newMoon = Math.min(near(now - cur.el / RATE * DAY), now);
+    return { newMoon, age: (now - newMoon) / DAY, elong: cur.el, illum: (1 - cos(cur.bet) * cos(cur.el)) / 2 };
+  }
+
+  const api = { moonAge, compute, compassError, compassLimit, sunRiseSet, skyPositions, CONSTELLATIONS, EXTRA, lineKey, BODIES, STARS, jdFromDate, nutation, gast, sun, moon, planet, starApparent, horizontal, norm360, DELTA_T };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.Astro = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
