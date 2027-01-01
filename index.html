@@ -26,7 +26,8 @@
   *{box-sizing:border-box}
   :root{color-scheme:dark} /* icon lịch, thanh cuộn, thanh trượt của trình duyệt theo nền tối */
   body.night input::-webkit-calendar-picker-indicator,body.night input::-webkit-search-cancel-button{filter:sepia(1) saturate(20) hue-rotate(-50deg) brightness(.6)}
-  html{-webkit-text-size-adjust:100%}
+  html{-webkit-text-size-adjust:100%;overscroll-behavior-y:none} /* kéo xuống quá đầu trang không làm tải lại app */
+  button,summary,#userCount,#starList div,#apps a{-webkit-tap-highlight-color:transparent} /* đã có :active riêng, bỏ vệt sáng của trình duyệt */
   body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 var(--sans);
        padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
   header{background:var(--bg);border-bottom:1px solid var(--border);
@@ -72,7 +73,7 @@
   .w-deg{width:80px}.w-min{width:96px}.w-hem{width:64px}.w-grow{flex:1;min-width:140px}
   .w-grow select,.w-grow input{width:100%;max-width:100%}
   button{cursor:pointer;transition:background .15s,border-color .15s}
-  button:hover{border-color:var(--fg2)}
+  @media (hover:hover) and (pointer:fine){button:hover{border-color:var(--fg2)}} /* màn cảm ứng: chạm xong viền không kẹt màu */
   button:active,#userCount:active,summary:active{opacity:.65;transform:scale(.97)} /* báo đã nhận cú chạm */
   button.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);font-weight:600}
   button.icon{display:inline-flex;align-items:center;gap:6px}
@@ -153,7 +154,7 @@
   /* Màn hình đăng nhập lần đầu */
   body.locked > :not(#gate){display:none!important}
   #gate{display:none}
-  body.locked #gate{display:flex;min-height:100vh;align-items:center;justify-content:center;padding:24px}
+  body.locked #gate{display:flex;min-height:100vh;min-height:100dvh;align-items:center;justify-content:center;padding:24px}
   #gate .box{max-width:380px;width:100%;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:24px;text-align:center;display:flex;flex-direction:column;gap:14px;align-items:center}
   #gate h1{margin:0;font-size:22px} #gate p{margin:0;color:var(--fg2);line-height:1.5}
   #gateMsg{min-height:1.5em;font-size:14px} #gateMsg.err{color:var(--err)}
@@ -600,11 +601,11 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
   <button data-theme="t2"><i style="background:linear-gradient(90deg,#B3DEE9 34%,#002740 34% 67%,#FD6A6D 67%)"></i><span data-i18n="th_2"></span></button>
   <button data-theme="t3"><i style="background:linear-gradient(90deg,#FAECD4 34%,#75102A 34% 67%,#FDC009 67%)"></i><span data-i18n="th_3"></span></button>
 </div>
-<label class="sw"><input type="checkbox" role="switch" id="fx" checked><i></i><span data-i18n="fx"></span></label><br>© 2026 Khang Dang &middot; v1.32<br><button id="sheetEdit" hidden></button></footer>
+<label class="sw"><input type="checkbox" role="switch" id="fx" checked><i></i><span data-i18n="fx"></span></label><br>© 2026 Khang Dang &middot; v1.33<br><button id="sheetEdit" hidden></button></footer>
 <div id="cal" popover role="dialog"></div>
 <button id="updBar" data-i18n="upd" hidden></button>
 
-<script src="astro.js?v=59"></script><!-- ?v= luôn cùng số với VERSION trong sw.js -->
+<script src="astro.js?v=60"></script><!-- ?v= luôn cùng số với VERSION trong sw.js -->
 <script>
 (function () {
   'use strict';
@@ -1749,7 +1750,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
     // Có bản mới? So VERSION trong sw.js trên mạng với APP_VER của trang đang mở.
     // Kiểm tra lúc mở app, lúc quay lại app (từ nền) và lúc có mạng trở lại.
-    const APP_VER = 'azimuth-v59'; // luôn tăng cùng VERSION trong sw.js và astro.js?v=
+    const APP_VER = 'azimuth-v60'; // luôn tăng cùng VERSION trong sw.js và astro.js?v=
     const checkUpdate = async () => {
       if (!navigator.onLine || document.hidden) return;
       try {

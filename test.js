@@ -93,6 +93,46 @@ const nmJde = A.jdFromDate(new Date(A.moonAge(new Date('1977-02-25T00:00:00Z')).
 if (Math.abs(nmMin) > 2) fail++;
 console.log(`${Math.abs(nmMin) > 2 ? 'FAIL' : 'OK  '} New Moon 1977-02-18: lệch ${nmMin.toFixed(2)} phút`);
 
+// ---------- Thử ngẫu nhiên: quy tắc phải đúng với MỌI vị trí, thời điểm (hạt giống cố định nên lần nào chạy cũng như nhau) ----------
+let seed = 20270102;
+const rnd = (a, b) => { seed = (seed + 0x6D2B79F5) | 0; let x = Math.imul(seed ^ (seed >>> 15), 1 | seed); x ^= x + Math.imul(x ^ (x >>> 7), 61 | x); return a + ((x ^ (x >>> 14)) >>> 0) / 4294967296 * (b - a); };
+const pick = arr => arr[Math.floor(rnd(0, arr.length))];
+const S = d => Math.sin(d * Math.PI / 180), C = d => Math.cos(d * Math.PI / 180);
+const wrap = d => ((d % 360) + 540) % 360 - 180; // hiệu hai góc, −180…180
+const dir = (az, alt) => [C(alt) * S(az), C(alt) * C(az), S(alt)]; // Đông, Bắc, đỉnh đầu
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const gap = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) * 180 / Math.PI; // góc giữa hai hướng (độ, khi nhỏ); không vướng lúc sát thiên đỉnh
+const LATS = [0, 90, -90, 89.9999, -89.9999, 66.56, -23.44], LONS = [0, 180, -180, 179.9999, -179.9999];
+function every(label, n, gen, bad) { // bad(ca thử) trả về chuỗi mô tả lỗi, hoặc '' nếu đúng
+  for (let i = 0; i < n; i++) { const c = gen(), why = bad(c); if (why) { fail++; return console.log(`FAIL ${label}: ${why} — ca thử ${JSON.stringify(c)}`); } }
+  console.log(`OK   ${label} (${n} ca)`);
+}
+const place = () => ({ id: pick(A.BODIES).id, t: Math.round(rnd(Date.UTC(2020, 0, 1), Date.UTC(2040, 0, 1))), lat: rnd(0, 1) < 0.3 ? pick(LATS) : rnd(-90, 90), lon: rnd(0, 1) < 0.3 ? pick(LONS) : rnd(-180, 180) });
+const go = (c, lat = c.lat, lon = c.lon, t = c.t) => A.compute(c.id, new Date(t), lat, lon);
+const geo = r => r.hcGeo === undefined ? r.hc : r.hcGeo; // Mặt Trăng: độ cao trước khi sửa parallax
+
+every('Zn 0…360, Hc −90…90', 3000, place, c => { const r = go(c); return r.zn >= 0 && r.zn < 360 && r.hc >= -90 && r.hc <= 90 ? '' : `Zn ${r.zn} Hc ${r.hc}`; });
+// Cách tính thứ hai, không dùng LHA hay arctan: chiếu véctơ của thiên thể lên trục Đông, Bắc, đỉnh đầu
+every('Zn, Hc khớp cách tính bằng véctơ', 3000, place, c => {
+  const r = go(c), th = r.ghaAries + c.lon, s = [C(r.dec) * C(r.ra), C(r.dec) * S(r.ra), S(r.dec)];
+  const v = [dot(s, [-S(th), C(th), 0]), dot(s, [-S(c.lat) * C(th), -S(c.lat) * S(th), C(c.lat)]), dot(s, [C(c.lat) * C(th), C(c.lat) * S(th), S(c.lat)])];
+  const d = gap(dir(r.zn, geo(r)), v); return d < 1e-5 ? '' : `lệch ${d}°`;
+});
+every('kinh độ cộng 360° không đổi kết quả', 1000, place, c => { const a = go(c), b = go(c, c.lat, c.lon + 360), d = gap(dir(a.zn, a.hc), dir(b.zn, b.hc)); return d < 1e-5 ? '' : `lệch ${d}°`; });
+every('1 phút trời quay không quá 0.27°', 1000, place, c => { const a = go(c), b = go(c, c.lat, c.lon, c.t + 60000), d = gap(dir(a.zn, geo(a)), dir(b.zn, geo(b))); return d < 0.27 ? '' : `nhảy ${d}°`; });
+every('parallax chỉ hạ Mặt Trăng, không quá HP', 500, () => ({ ...place(), id: 'moon' }), c => { const r = go(c), p = r.hcGeo - r.hc; return p > -1e-9 && p <= r.hp + 1e-9 ? '' : `hạ ${p}°, HP ${r.hp}°`; });
+every('Bearing + Error = Zn, Error trong (−180, 180]', 3000, () => ({ zn: rnd(0, 1) < 0.3 ? pick([0, 0.01, 359.99, 180]) : rnd(0, 360), brg: rnd(0, 1) < 0.3 ? pick([0, 360, 359.99, 180]) : rnd(0, 360) }), c => {
+  const e = A.compassError(c.zn, c.brg); return e > -180 && e <= 180 && Math.abs(wrap(c.brg + e - c.zn)) < 1e-9 ? '' : `Error ${e}`; });
+every('lúc mọc/lặn mép trên Mặt Trời ở chân trời', 40, () => ({ t: Math.round(rnd(Date.UTC(2020, 0, 1), Date.UTC(2040, 0, 1))), lat: rnd(-60, 60), lon: rnd(-180, 180) }), c => {
+  const s = A.sunRiseSet(c.t, c.lat, c.lon); if (!s.rise || !s.set) return 'thiếu giờ mọc hoặc lặn';
+  for (const k of ['rise', 'set']) { const h = ms => { const r = A.compute('sun', new Date(ms), c.lat, c.lon); return r.hc + r.sd + 34 / 60; }; if (Math.abs(h(s[k])) > 0.01 || (h(s[k] + 60000) > h(s[k])) !== (k === 'rise')) return `${k} sai`; }
+  return ''; });
+// Chữ hiện trên màn hình: lấy đúng hàm trong index.html ra thử, đọc ngược lại phải ra số cũ
+const src = require('fs').readFileSync(__dirname + '/index.html', 'utf8'), show = new Function(src.match(/function dm\(x[\s\S]*?\n  }/)[0] + src.match(/const zn1 = .*/)[0] + '\nreturn { dm, zn1 };')();
+every('độ-phút và Zn hiện đúng, không có 60.0′ hay 360°', 5000, () => ({ x: rnd(0, 1) < 0.3 ? pick([0, 59.9999, 359.9999, 359.95, 359.949, 9.99999]) : rnd(0, 360) }), c => {
+  const s = show.dm(c.x), m = s.match(/^(\d+)°(\d\d\.\d)′$/), z = show.zn1(c.x);
+  return m && +m[1] < 360 && +m[2] < 60 && Math.abs(wrap(+m[1] + m[2] / 60 - c.x)) <= 0.0501 / 60 && /^\d{3}\.\d$/.test(z) && +z < 360 && Math.abs(wrap(z - c.x)) <= 0.0501 ? '' : `${s} / ${z}`; });
+
 // Số phiên bản phải giống nhau ở 3 chỗ, nếu không app offline hỏng hoặc thanh cập nhật hiện hoài
 const fs = require('fs'), rd = f => fs.readFileSync(__dirname + '/' + f, 'utf8');
 const vs = [rd('sw.js').match(/VERSION = 'azimuth-v(\d+)'/)[1], rd('index.html').match(/APP_VER = 'azimuth-v(\d+)'/)[1], rd('index.html').match(/astro\.js\?v=(\d+)"/)[1]];
