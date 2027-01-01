@@ -584,7 +584,8 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
 </main>
 <footer class="sign"><div id="apps"><h2>More apps by Khang Dang</h2>
 <a href="https://lak-colreg72.github.io/" target="_blank" rel="noopener"><b>COLREG 72 ↗</b><span data-i18n="colreg"></span></a>
-<a href="https://khangdang90.github.io/navidict/" target="_blank" rel="noopener"><b>NaviDict ↗</b><span data-i18n="navidict"></span></a></div>
+<a href="https://khangdang90.github.io/navidict/" target="_blank" rel="noopener"><b>NaviDict ↗</b><span data-i18n="navidict"></span></a>
+<a href="https://khangdang90.github.io/distcal/" target="_blank" rel="noopener"><b>DistCal ↗</b><span data-i18n="distcal"></span></a></div>
 <div id="themesLbl" data-i18n="theme"></div>
 <div id="themes" role="group" aria-labelledby="themesLbl">
   <button data-theme=""><i style="background:linear-gradient(90deg,#0a1f45 34%,#174d8f 34% 67%,#22C55E 67%)"></i><span data-i18n="th_0"></span></button>
@@ -592,11 +593,11 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
   <button data-theme="t2"><i style="background:linear-gradient(90deg,#B3DEE9 34%,#002740 34% 67%,#FD6A6D 67%)"></i><span data-i18n="th_2"></span></button>
   <button data-theme="t3"><i style="background:linear-gradient(90deg,#FAECD4 34%,#75102A 34% 67%,#FDC009 67%)"></i><span data-i18n="th_3"></span></button>
 </div>
-<label class="sw"><input type="checkbox" role="switch" id="fx" checked><i></i><span data-i18n="fx"></span></label><br>© 2026 Khang Dang &middot; v1.29<br><button id="sheetEdit" hidden></button></footer>
+<label class="sw"><input type="checkbox" role="switch" id="fx" checked><i></i><span data-i18n="fx"></span></label><br>© 2026 Khang Dang &middot; v1.30<br><button id="sheetEdit" hidden></button></footer>
 <div id="cal" popover role="dialog"></div>
 <button id="updBar" data-i18n="upd" hidden></button>
 
-<script src="astro.js?v=56"></script><!-- ?v= luôn cùng số với VERSION trong sw.js -->
+<script src="astro.js?v=57"></script><!-- ?v= luôn cùng số với VERSION trong sw.js -->
 <script>
 (function () {
   'use strict';
@@ -670,7 +671,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
       h_sky: '5 · Sky view (Bầu trời sao)', facing: 'Hướng nhìn', compass_btn: 'La bàn máy',
       slider: 'Tua thời gian (±12 giờ)', slider_reset: 'Về giờ đã nhập', slider_apply: 'Dùng giờ này để tính',
       comp_offset: 'Hiệu chỉnh la bàn máy (°, E+)',
-      zenith_btn: 'Về vị trí quan sát', fx: 'Hiệu ứng kính', colreg: 'Tra cứu quy tắc phòng ngừa đâm va, song ngữ, có hình minh họa', navidict: 'Từ điển hàng hải Anh – Việt, dịch câu, đoạn văn và hình ảnh', theme: 'Màu giao diện', th_0: 'Gốc', th_1: 'Đen', th_2: 'Xanh', th_3: 'Kem',
+      zenith_btn: 'Về vị trí quan sát', fx: 'Hiệu ứng kính', colreg: 'Tra cứu quy tắc phòng ngừa đâm va, song ngữ, có hình minh họa', navidict: 'Từ điển hàng hải Anh – Việt, dịch câu, đoạn văn và hình ảnh', distcal: 'Quãng đường biển tham khảo giữa hai cảng, có waypoint và ETA', theme: 'Màu giao diện', th_0: 'Gốc', th_1: 'Đen', th_2: 'Xanh', th_3: 'Kem',
       mode_disk: 'Bản đồ tròn', mode_sphere: 'Nhìn quanh', look_alt: 'ngẩng', fov: 'khung',
       sky_hint: 'Cạnh <b>dưới</b> bản đồ = hướng anh đang nhìn (như cầm planisphere). Tâm = thiên đỉnh, vòng ngoài = chân trời, vòng nét đứt = 30° và 60°. ' +
         '<b>Nhìn quanh</b>: như đứng trên boong nhìn ra trước mặt, đường xanh = chân trời; kéo ngang để quay, kéo dọc để ngẩng/cúi. ' +
@@ -768,7 +769,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
       h_sky: '5 · Sky view', facing: 'Facing', compass_btn: 'Device compass',
       slider: 'Time travel (±12 h)', slider_reset: 'Back to entered time', slider_apply: 'Use this time',
       comp_offset: 'Device compass correction (°, E+)',
-      zenith_btn: 'Back to observer view', fx: 'Glass effect', colreg: 'Look up the collision regulations, English and Vietnamese, illustrated', navidict: 'English – Vietnamese maritime dictionary; translates sentences, paragraphs and images', theme: 'Colour theme', th_0: 'Original', th_1: 'Black', th_2: 'Blue', th_3: 'Cream',
+      zenith_btn: 'Back to observer view', fx: 'Glass effect', colreg: 'Look up the collision regulations, English and Vietnamese, illustrated', navidict: 'English – Vietnamese maritime dictionary; translates sentences, paragraphs and images', distcal: 'Reference sea distance between two ports, with waypoints and ETA', theme: 'Colour theme', th_0: 'Original', th_1: 'Black', th_2: 'Blue', th_3: 'Cream',
       mode_disk: 'Sky chart', mode_sphere: 'Look around', look_alt: 'elev', fov: 'FOV',
       sky_hint: 'The <b>bottom</b> edge = the direction you are facing (like a planisphere). Centre = zenith, outer ring = horizon, dashed rings = 30° and 60°. ' +
         '<b>Look around</b>: as if standing on deck looking ahead, blue line = horizon; drag sideways to turn, up/down to tilt. ' +
@@ -1708,7 +1709,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
     // Có bản mới? So VERSION trong sw.js trên mạng với APP_VER của trang đang mở.
     // Kiểm tra lúc mở app, lúc quay lại app (từ nền) và lúc có mạng trở lại.
-    const APP_VER = 'azimuth-v56'; // luôn tăng cùng VERSION trong sw.js và astro.js?v=
+    const APP_VER = 'azimuth-v57'; // luôn tăng cùng VERSION trong sw.js và astro.js?v=
     const checkUpdate = async () => {
       if (!navigator.onLine || document.hidden) return;
       try {
