@@ -242,7 +242,7 @@
   #apps a + a{margin-top:10px} #apps b{display:block;font-size:16px} #apps a:active{opacity:.65} body.night #apps a{background:#120000;border-color:#4a0d0d}
   /* Lịch riêng cho máy tính, theo ngôn ngữ của app (điện thoại dùng lịch của máy) */
   #cal{position:fixed;margin:0;width:308px;padding:12px;border:1px solid var(--line,rgba(255,255,255,.24));border-radius:20px;background:var(--solid,#0E1223);color:var(--fg);box-shadow:0 14px 40px rgba(0,0,0,.45)}
-  #cal .ch{display:flex;align-items:center;gap:2px;margin-bottom:6px} #cal .ch b{flex:1;text-align:center;font-size:15px}
+  #cal .ch{display:flex;align-items:center;gap:6px;margin-bottom:6px} #cal select{flex:1 1 auto;min-width:0;min-height:36px;padding:4px 8px;font-size:15px;font-weight:600}
   #cal .cg{display:grid;grid-template-columns:repeat(7,1fr);text-align:center} #cal .cg i{font-style:normal;font-size:12.5px;color:var(--fg2);padding:4px 0}
   #cal button{min-height:36px;padding:0;background:none;border-color:transparent;box-shadow:none;font-variant-numeric:tabular-nums} #cal .ch button{width:36px;font-size:18px}
   #cal button:hover{border-color:var(--fg2)} #cal .now{border-color:var(--accent-tx,var(--accent))} #cal .cg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg);font-weight:700}
@@ -581,11 +581,11 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
   <button data-theme="t2"><i style="background:linear-gradient(90deg,#B3DEE9 34%,#002740 34% 67%,#FD6A6D 67%)"></i><span data-i18n="th_2"></span></button>
   <button data-theme="t3"><i style="background:linear-gradient(90deg,#FAECD4 34%,#75102A 34% 67%,#FDC009 67%)"></i><span data-i18n="th_3"></span></button>
 </div>
-<label class="sw"><input type="checkbox" role="switch" id="fx" checked><i></i><span data-i18n="fx"></span></label><br>© 2026 Khang Dang &middot; v1.23<br><button id="sheetEdit" hidden></button></footer>
+<label class="sw"><input type="checkbox" role="switch" id="fx" checked><i></i><span data-i18n="fx"></span></label><br>© 2026 Khang Dang &middot; v1.24<br><button id="sheetEdit" hidden></button></footer>
 <div id="cal" popover role="dialog"></div>
 <button id="updBar" data-i18n="upd" hidden></button>
 
-<script src="astro.js?v=50"></script><!-- ?v= luôn cùng số với VERSION trong sw.js -->
+<script src="astro.js?v=51"></script><!-- ?v= luôn cùng số với VERSION trong sw.js -->
 <script>
 (function () {
   'use strict';
@@ -1556,8 +1556,8 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
   ['utcTime', 'ztTime'].forEach(id => $(id).addEventListener('change', e => { const v = parseTime(e.target.value.trim()); if (v) e.target.value = v.map(x => pad(x)).join(':'); }));
   // Lịch của trình duyệt theo ngôn ngữ trình duyệt, không đổi được → trên máy tính dùng lịch riêng theo VI / EN của app
   const CAL = {
-    vi: { wd: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'], nav: ['Năm trước', 'Tháng trước', 'Tháng sau', 'Năm sau'], utcDate: 'Hôm nay (UTC)', ztDate: 'Hôm nay (giờ tàu)' },
-    en: { wd: ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'], nav: ['Previous year', 'Previous month', 'Next month', 'Next year'], utcDate: 'Today (UTC)', ztDate: "Today (ship's time)" }
+    vi: { wd: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'], nav: ['Tháng trước', 'Tháng sau'], sel: ['Tháng', 'Năm'], utcDate: 'Hôm nay (UTC)', ztDate: 'Hôm nay (giờ tàu)' },
+    en: { wd: ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'], nav: ['Previous month', 'Next month'], sel: ['Month', 'Year'], utcDate: 'Today (UTC)', ztDate: "Today (ship's time)" }
   };
   const isoDay = d => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
   const moveDay = (iso, days, months) => { // cộng tháng thì giữ ngày, tháng ngắn hơn thì lấy ngày cuối tháng
@@ -1569,9 +1569,11 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
   function drawCal(focus) {
     const L = CAL[lang], [y, m] = calDay.split('-').map(Number), now = calToday();
     const lead = (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7, n = new Date(Date.UTC(y, m, 0)).getUTCDate(); // tuần bắt đầu Thứ Hai
-    const nav = i => { const to = moveDay(calDay, 0, [-12, -1, 1, 12][i]); return `<button data-nav="${to}" aria-label="${L.nav[i]}" title="${L.nav[i]}"${to < calIn.min || to > calIn.max ? ' disabled' : ''}>${'«‹›»'[i]}</button>`; };
-    const title = lang === 'vi' ? `Tháng ${m}, ${y}` : new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString('en', { month: 'long', year: 'numeric', timeZone: 'UTC' });
-    let h = `<div class="ch">${nav(0)}${nav(1)}<b aria-live="polite">${title}</b>${nav(2)}${nav(3)}</div><div class="cg">${L.wd.map(w => `<i>${w}</i>`).join('')}`;
+    const nav = i => { const to = moveDay(calDay, 0, [-1, 1][i]); return `<button data-nav="${to}" aria-label="${L.nav[i]}" title="${L.nav[i]}"${to < calIn.min || to > calIn.max ? ' disabled' : ''}>${'‹›'[i]}</button>`; };
+    const mon = i => lang === 'vi' ? `Tháng ${i}` : new Date(Date.UTC(2000, i - 1, 1)).toLocaleDateString('en', { month: 'long', timeZone: 'UTC' });
+    const pick = (k, a, b, cur, txt) => { let o = ''; for (let i = a; i <= b; i++) o += `<option value="${i - cur}"${i === cur ? ' selected' : ''}>${txt(i)}</option>`; return `<select data-step="${k}" aria-label="${L.sel[k === 1 ? 0 : 1]}">${o}</select>`; }; // value = số tháng / năm cần nhảy
+    const title = pick(1, 1, 12, m, mon) + pick(12, parseInt(calIn.min), parseInt(calIn.max), y, i => i);
+    let h = `<div class="ch">${nav(0)}${title}${nav(1)}</div><div class="cg">${L.wd.map(w => `<i>${w}</i>`).join('')}`;
     for (let d = 1; d <= n; d++) {
       const iso = `${y}-${pad(m)}-${pad(d)}`;
       h += `<button data-day="${iso}" aria-pressed="${iso === calIn.value}" tabindex="${iso === calDay ? 0 : -1}"${iso === now ? ' class="now"' : ''}${d === 1 ? ` style="grid-column:${lead + 1}"` : ''}>${d}</button>`;
@@ -1600,7 +1602,9 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
       if (b.dataset.nav) { const k = b.getAttribute('aria-label'); calDay = b.dataset.nav; drawCal(`[aria-label="${k}"]`); return; }
       calIn.value = b.dataset.day; $('cal').hidePopover(); calIn.focus(); calIn.dispatchEvent(new Event('change'));
     });
+    $('cal').addEventListener('change', e => { const k = e.target.dataset.step; calDay = moveDay(calDay, 0, e.target.value * k); drawCal(`[data-step="${k}"]`); });
     $('cal').addEventListener('keydown', e => {
+      if (e.target.tagName === 'SELECT') return; // mũi tên trong ô tháng / năm là để chọn tháng / năm
       const k = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [-7, 0], ArrowDown: [7, 0], PageUp: [0, -1], PageDown: [0, 1] }[e.key]; if (!k) return;
       e.preventDefault(); const to = moveDay(calDay, k[0], k[1]); if (to >= calIn.min && to <= calIn.max) { calDay = to; drawCal(); }
     });
@@ -1645,7 +1649,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
     // Có bản mới? So VERSION trong sw.js trên mạng với APP_VER của trang đang mở.
     // Kiểm tra lúc mở app, lúc quay lại app (từ nền) và lúc có mạng trở lại.
-    const APP_VER = 'azimuth-v50'; // luôn tăng cùng VERSION trong sw.js và astro.js?v=
+    const APP_VER = 'azimuth-v51'; // luôn tăng cùng VERSION trong sw.js và astro.js?v=
     const checkUpdate = async () => {
       if (!navigator.onLine || document.hidden) return;
       try {
