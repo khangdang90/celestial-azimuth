@@ -1,8 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!-- Icon app: logo "LaK" cùng tông app (nền xanh đen, nét xanh lá #22C55E). Phủ kín ô vuông để Android (maskable) và iPhone tự bo góc; chữ nằm trong vùng an toàn 80%. -->
+  <!-- Icon app: logo "LaK" và chòm Bắc Đẩu (Big Dipper). 7 sao lấy tọa độ J2000 trong astro.js, chiếu gnomonic rồi xoay 24°. Phủ kín ô vuông để Android (maskable) và iPhone tự bo góc; chữ và sao nằm trong vùng an toàn 80%. -->
   <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1A1E2F"/><stop offset="1" stop-color="#020617"/></linearGradient></defs>
   <rect width="512" height="512" fill="url(#g)"/>
-  <g transform="translate(106 132) scale(5.172)" fill="none" stroke="#22C55E" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+  <g transform="translate(145.0 74.8) scale(3.7)" fill="none" stroke="#22C55E" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
     <path d="M7 5v37h30V5"/><circle cx="22.5" cy="28" r="6.5"/><path d="M29 21.5v13M37 25l12-20M40.5 19.5 53 42"/>
   </g>
+  <path d="M79.8 292.2L165.3 272.7L215.9 295.9L279.7 319L406.4 302.1L395.4 368.6L296.8 372.6L279.7 319" fill="none" stroke="#7DD3FC" stroke-width="8" stroke-linejoin="round"/>
+  <g fill="#FFD166"><circle cx="79.8" cy="292.2" r="20"/><circle cx="165.3" cy="272.7" r="20"/><circle cx="215.9" cy="295.9" r="20"/><circle cx="279.7" cy="319" r="20"/><circle cx="406.4" cy="302.1" r="20"/><circle cx="395.4" cy="368.6" r="20"/><circle cx="296.8" cy="372.6" r="20"/></g>
 </svg>

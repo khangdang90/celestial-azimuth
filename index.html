@@ -56,6 +56,8 @@
   .logo{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(145deg,var(--muted),var(--bg));color:var(--accent-tx,var(--accent));border:1px solid var(--border)}
   .logo svg{width:32px;height:27px;fill:none;stroke:currentColor;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
   #gate .logo{width:64px;height:64px;border-radius:18px} #gate .logo svg{width:52px;height:43px}
+  .logo .dl{stroke:#7DD3FC;stroke-width:8} .logo .ds{fill:#FFD166;stroke:none} /* chòm Bắc Đẩu, chỉ ở màn hình đăng nhập; đầu trang quá nhỏ nên chỉ có chữ */
+  body:is(.night,.t2,.t3) .logo .dl{stroke:currentColor} body:is(.night,.t2,.t3) .logo .ds{fill:currentColor}
   header h1{font-size:18px;margin:0;flex:1;font-weight:600;letter-spacing:.2px;min-width:0}
   header h1 small{display:block;font-size:12px;color:var(--fg2);font-weight:400}
   main{max-width:1100px;margin:0 auto;padding:16px;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
@@ -278,7 +280,7 @@
 <body>
 <script>try { if (localStorage.getItem('fx') === '0') document.documentElement.classList.add('noglass'); const m = localStorage.getItem('theme'); if (/^t[123]$/.test(m)) document.body.classList.add(m); } catch (e) {} // hiệu ứng kính và bộ màu đã chọn lần trước</script>
 <div id="gate"><div class="box">
-  <i class="logo" aria-hidden="true"><svg viewBox="0 0 58 48"><path d="M7 5v37h30V5"/><circle cx="22.5" cy="28" r="6.5"/><path d="M29 21.5v13M37 25l12-20M40.5 19.5 53 42"/></svg></i>
+  <i class="logo" aria-hidden="true"><svg viewBox="54 78 378 320"><g transform="translate(145 74.8) scale(3.7)"><path d="M7 5v37h30V5"/><circle cx="22.5" cy="28" r="6.5"/><path d="M29 21.5v13M37 25l12-20M40.5 19.5 53 42"/></g><path class="dl" d="M79.8 292.2L165.3 272.7L215.9 295.9L279.7 319L406.4 302.1L395.4 368.6L296.8 372.6L279.7 319"/><g class="ds"><circle cx="79.8" cy="292.2" r="20"/><circle cx="165.3" cy="272.7" r="20"/><circle cx="215.9" cy="295.9" r="20"/><circle cx="279.7" cy="319" r="20"/><circle cx="406.4" cy="302.1" r="20"/><circle cx="395.4" cy="368.6" r="20"/><circle cx="296.8" cy="372.6" r="20"/></g></svg></i>
   <h1>Celestial Azimuth</h1>
   <p id="gateText"></p>
   <div id="gateBtn"></div>
@@ -601,11 +603,11 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
   <button data-theme="t2"><i style="background:linear-gradient(90deg,#B3DEE9 34%,#002740 34% 67%,#FD6A6D 67%)"></i><span data-i18n="th_2"></span></button>
   <button data-theme="t3"><i style="background:linear-gradient(90deg,#FAECD4 34%,#75102A 34% 67%,#FDC009 67%)"></i><span data-i18n="th_3"></span></button>
 </div>
-<label class="sw"><input type="checkbox" role="switch" id="fx" checked><i></i><span data-i18n="fx"></span></label><br>© 2026 Khang Dang &middot; v1.34<br><button id="sheetEdit" hidden></button></footer>
+<label class="sw"><input type="checkbox" role="switch" id="fx" checked><i></i><span data-i18n="fx"></span></label><br>© 2026 Khang Dang &middot; v1.35<br><button id="sheetEdit" hidden></button></footer>
 <div id="cal" popover role="dialog"></div>
 <button id="updBar" data-i18n="upd" hidden></button>
 
-<script src="astro.js?v=61"></script><!-- ?v= luôn cùng số với VERSION trong sw.js -->
+<script src="astro.js?v=62"></script><!-- ?v= luôn cùng số với VERSION trong sw.js -->
 <script>
 (function () {
   'use strict';
@@ -1751,7 +1753,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
     // Có bản mới? So VERSION trong sw.js trên mạng với APP_VER của trang đang mở.
     // Kiểm tra lúc mở app, lúc quay lại app (từ nền) và lúc có mạng trở lại.
-    const APP_VER = 'azimuth-v61'; // luôn tăng cùng VERSION trong sw.js và astro.js?v=
+    const APP_VER = 'azimuth-v62'; // luôn tăng cùng VERSION trong sw.js và astro.js?v=
     const checkUpdate = async () => {
       if (!navigator.onLine || document.hidden) return;
       try {
