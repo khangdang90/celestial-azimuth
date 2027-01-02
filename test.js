@@ -127,6 +127,18 @@ every('lúc mọc/lặn mép trên Mặt Trời ở chân trời', 40, () => ({ 
   const s = A.sunRiseSet(c.t, c.lat, c.lon); if (!s.rise || !s.set) return 'thiếu giờ mọc hoặc lặn';
   for (const k of ['rise', 'set']) { const h = ms => { const r = A.compute('sun', new Date(ms), c.lat, c.lon); return r.hc + r.sd + 34 / 60; }; if (Math.abs(h(s[k])) > 0.01 || (h(s[k] + 60000) > h(s[k])) !== (k === 'rise')) return `${k} sai`; }
   return ''; });
+// Amplitude — ví dụ trong Bowditch, chương Azimuths and Amplitudes: Lat 51°24.6′N, Dec 19°40.4′N, Mặt Trời lặn
+// celestial horizon: W 32.6° N; visible horizon: Table 23 sửa 1.1° → W 33.7° N. Số trong sách tra bảng rồi nội suy nên cho lệch 0.1°
+const bw = h => A.amplitude(19 + 40.4 / 60, 51 + 24.6 / 60, false, h);
+check('Amplitude celestial', bw(0).amp, 32.6, 0.1); check('Amplitude visible', bw(-0.7).amp, 33.7, 0.1); check('Amplitude lặn → Zn', bw(0).zn, 302.6, 0.1);
+check('Amplitude mọc, Dec S', A.amplitude(-23.4, 0, true, 0).zn, 113.4, 1e-6);
+const noAmp = A.amplitude(20, 75, true, 0) === null && A.amplitude(0, 90, true, 0) === null; if (!noAmp) fail++;
+console.log(`${noAmp ? 'OK  ' : 'FAIL'} Mặt Trời không mọc/lặn → không có Amplitude`);
+// Tìm lúc tâm Mặt Trời ở đúng độ cao đã chọn rồi so với Zn tính theo góc giờ (cách khác hẳn công thức Amplitude)
+every('Amplitude khớp Zn lúc Mặt Trời ở chân trời', 200, () => ({ t: Math.round(rnd(Date.UTC(2020, 0, 1), Date.UTC(2040, 0, 1))), lat: rnd(-60, 60), lon: rnd(-180, 180), h: pick([0, -0.7]), rise: rnd(0, 1) < 0.5 }), c => {
+  const at = ms => A.compute('sun', new Date(ms), c.lat, c.lon), n = c.t + wrap(-at(c.t).lha) / 15 * 36e5; // n = lúc Mặt Trời qua kinh tuyến
+  let up = n, dn = n + (c.rise ? -12 : 12) * 36e5; for (let i = 0; i < 40; i++) { const m = (up + dn) / 2; if (at(m).hc > c.h) up = m; else dn = m; }
+  const r = at(up), a = A.amplitude(r.dec, c.lat, c.rise, c.h); return a && Math.abs(r.hc - c.h) < 1e-3 && Math.abs(wrap(a.zn - r.zn)) < 0.005 ? '' : `Amplitude ${a && a.zn}, Zn ${r.zn}, Hc ${r.hc}`; });
 // Chữ hiện trên màn hình: lấy đúng hàm trong index.html ra thử, đọc ngược lại phải ra số cũ
 const src = require('fs').readFileSync(__dirname + '/index.html', 'utf8'), show = new Function(src.match(/function dm\(x[\s\S]*?\n  }/)[0] + src.match(/const zn1 = .*\s*const zn2 = .*/)[0] + '\nreturn { dm, zn1, zn2 };')();
 every('độ-phút và Zn hiện đúng, không có 60.0′ hay 360°', 5000, () => ({ x: rnd(0, 1) < 0.3 ? pick([0, 59.9999, 359.9999, 359.95, 359.949, 359.995, 359.9949, 9.99999]) : rnd(0, 360) }), c => {

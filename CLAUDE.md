@@ -12,6 +12,7 @@ App thật: https://khangdang90.github.io/celestial-azimuth/ (GitHub Pages, nhá
 - Sửa ít nhất có thể, đúng việc được yêu cầu, không thêm thứ cần mạng mới chạy.
 - Sửa app thì tăng cùng một số ở `VERSION` (`sw.js`), `APP_VER` và `astro.js?v=` (`index.html`), tăng cả số cuối trang (dạng v1.32). Lệch số thì offline hỏng.
 - `node test.js` phải báo "TẤT CẢ ĐẠT". Sửa giao diện thì xem ở 390 px, cả chế độ Night; chưa thử gì thì nói rõ.
+- Thẻ Amplitude / Transit (`renderChecks`, `gyroBox` trong `index.html`; `amplitude` trong `astro.js`): chỉ tính Gyro Error, chỉ dùng Mặt Trời. Visible horizon lấy Hc = −0.7°. Giờ đã nhập không phải lúc mọc/lặn (Hc hoặc phương vị lệch quá 3°) thì chỉ nhắc, không đưa số. Transit dùng hướng True người dùng đọc trên hải đồ.
 - Dùng thêm nguồn hoặc mã của người khác thì ghi vào `NOTICE.md`.
 
 ## Đưa lên GitHub

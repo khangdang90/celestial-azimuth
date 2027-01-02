@@ -401,6 +401,16 @@
     return { limit, over: limit != null && +Math.abs(error).toFixed(2) > +limit.toFixed(2) };
   }
 
+  /** Amplitude: hướng thật của thiên thể lúc mọc/lặn. hc = độ cao thật của tâm: 0 (celestial horizon) hoặc −0.7
+   *  (tâm ngay trên visible horizon: khúc xạ 34′ + dip 6′, như Bowditch Table 23). Không mọc/lặn ở vĩ độ này → null.
+   *  amp: + về phía Bắc, − về phía Nam, tính từ hướng Đông (mọc) hoặc Tây (lặn). Với hc = 0: sin amp = sin Dec / cos Lat */
+  function amplitude(dec, lat, rising, hc) {
+    const x = (sin(dec) - sin(lat) * sin(hc)) / (cos(lat) * cos(hc));
+    if (Math.abs(lat) >= 90 || !(Math.abs(x) <= 1)) return null;
+    const amp = asin(x);
+    return { amp, zn: norm360(rising ? 90 - amp : 270 + amp) };
+  }
+
   /** moonAge(Date UTC) → tuổi trăng: số ngày từ New Moon gần nhất (lúc kinh độ hoàng đạo Trăng = Mặt Trời) */
   function moonAge(date) {
     const at = ms => { const T = (jdFromDate(new Date(ms)) + DELTA_T / 86400 - 2451545) / 36525, m = moon(T); return { el: norm360(m.lam - sun(T).lam), bet: m.bet }; };
@@ -410,7 +420,7 @@
     return { newMoon, age: (now - newMoon) / DAY, elong: cur.el, illum: (1 - cos(cur.bet) * cos(cur.el)) / 2 };
   }
 
-  const api = { moonAge, compute, compassError, compassLimit, sunRiseSet, skyPositions, CONSTELLATIONS, EXTRA, lineKey, BODIES, STARS, jdFromDate, nutation, gast, sun, moon, planet, starApparent, horizontal, norm360, DELTA_T };
+  const api = { amplitude, moonAge, compute, compassError, compassLimit, sunRiseSet, skyPositions, CONSTELLATIONS, EXTRA, lineKey, BODIES, STARS, jdFromDate, nutation, gast, sun, moon, planet, starApparent, horizontal, norm360, DELTA_T };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.Astro = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

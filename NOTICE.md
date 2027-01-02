@@ -40,6 +40,7 @@ SOFTWARE.
 
 ## Số liệu đối chiếu / Test data
 
+- Bowditch, *The American Practical Navigator*, chương / chapter *Azimuths and Amplitudes*: ví dụ Amplitude và số sửa visible horizon / Amplitude example and visible horizon correction (`test.js`).
 - JPL Horizons, USNO và các ví dụ trong sách Meeus / and worked examples from Meeus (`test.js`).
 
 ## Giới hạn sai số la bàn / Compass error limits

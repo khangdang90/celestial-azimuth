@@ -131,7 +131,7 @@
   details.more[open] > summary::before{transform:rotate(90deg)}
   details.inst{margin:0} details.inst > summary h2{margin:0}
   /* Sky view */
-  #skyCard,#refCard,#installCard{grid-column:1/-1}
+  #chkCard,#skyCard,#refCard,#installCard{grid-column:1/-1}
   #refCard{scroll-margin-top:150px} .ref .row{margin-top:10px} .ref + .ref{margin-top:18px;padding-top:14px;border-top:1px solid var(--border)} .ref ul{margin:6px 0;padding-left:20px} .ref a,.kpi .law a{color:var(--accent-tx,var(--accent))} .ref a{word-break:break-word}
   #refImg{display:block;max-width:100%;margin-top:12px;border-radius:12px} #refImg[hidden]{display:none} body.night #refImg{filter:grayscale(1) sepia(1) saturate(20) hue-rotate(-50deg) brightness(.5)}
   .install ol{margin:0;padding-left:22px;line-height:1.7}
@@ -520,6 +520,33 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     </div>
   </section>
 
+  <!-- AMPLITUDE & CHẬP TIÊU / TRANSIT: hai cách khác để tính Gyro Error -->
+  <section class="card" id="chkCard" aria-labelledby="h-chk">
+    <h2 id="h-chk" data-i18n="h_chk"></h2>
+    <div class="tabs" role="tablist">
+      <button role="tab" id="tabAmp" aria-selected="true" aria-controls="paneAmp">Amplitude</button>
+      <button role="tab" id="tabTr" aria-selected="false" aria-controls="paneTr">Transit</button>
+    </div>
+    <div id="paneAmp" role="tabpanel" aria-labelledby="tabAmp">
+      <div class="row">
+        <div class="field w-grow"><label for="ampHor" data-i18n="amp_hor"></label><select id="ampHor"><option value="-0.7" data-i18n="amp_vis"></option><option value="0" data-i18n="amp_cel"></option></select></div>
+      </div>
+      <div class="row">
+        <div class="field"><label for="ampBrg">Gyro bearing °</label><input id="ampBrg" style="width:130px" type="number" inputmode="decimal" min="0" max="360" step="0.1" data-i18n-ph="brg_ph"></div>
+      </div>
+      <div class="hint" data-i18n="amp_hint"></div>
+      <div id="ampOut" aria-live="polite"></div>
+    </div>
+    <div id="paneTr" role="tabpanel" aria-labelledby="tabTr" hidden>
+      <div class="row">
+        <div class="field"><label for="trTrue" data-i18n="tr_true"></label><input id="trTrue" style="width:130px" type="number" inputmode="decimal" min="0" max="360" step="0.1" data-i18n-ph="brg_ph"></div>
+        <div class="field"><label for="trBrg">Gyro bearing °</label><input id="trBrg" style="width:130px" type="number" inputmode="decimal" min="0" max="360" step="0.1" data-i18n-ph="brg_ph"></div>
+      </div>
+      <div class="hint" data-i18n="tr_hint"></div>
+      <div id="trOut" aria-live="polite"></div>
+    </div>
+  </section>
+
   <!-- BẦU TRỜI / SKY VIEW -->
   <section class="card" id="skyCard" aria-labelledby="h-sky">
     <h2 id="h-sky" data-i18n="h_sky"></h2>
@@ -603,11 +630,11 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
   <button data-theme="t2"><i style="background:linear-gradient(90deg,#B3DEE9 34%,#002740 34% 67%,#FD6A6D 67%)"></i><span data-i18n="th_2"></span></button>
   <button data-theme="t3"><i style="background:linear-gradient(90deg,#FAECD4 34%,#75102A 34% 67%,#FDC009 67%)"></i><span data-i18n="th_3"></span></button>
 </div>
-<label class="sw"><input type="checkbox" role="switch" id="fx" checked><i></i><span data-i18n="fx"></span></label><br>© 2026 Khang Dang &middot; v1.35<br><button id="sheetEdit" hidden></button></footer>
+<label class="sw"><input type="checkbox" role="switch" id="fx" checked><i></i><span data-i18n="fx"></span></label><br>© 2026 Khang Dang &middot; v1.36<br><button id="sheetEdit" hidden></button></footer>
 <div id="cal" popover role="dialog"></div>
 <button id="updBar" data-i18n="upd" hidden></button>
 
-<script src="astro.js?v=62"></script><!-- ?v= luôn cùng số với VERSION trong sw.js -->
+<script src="astro.js?v=63"></script><!-- ?v= luôn cùng số với VERSION trong sw.js -->
 <script>
 (function () {
   'use strict';
@@ -682,6 +709,13 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
       gps_e1: 'Bị từ chối quyền vị trí. Cho phép trong cài đặt trình duyệt.',
       gps_e3: 'Đã dò 3 phút mà chưa có vị trí (không có GPS hoặc sóng yếu). Thử lại ở nơi thoáng hơn.', gps_manual: ' Hãy nhập tay.',
       night_title: 'Night mode (đỏ)', lang_next: 'EN', lang_title: 'Switch to English',
+      h_chk: 'Gyro Error bằng Amplitude / Transit (chập tiêu)',
+      amp_hor: 'Lúc ngắm, tâm Mặt Trời ở', amp_vis: 'ngay trên chân trời nhìn thấy (visible)', amp_cel: 'chân trời thật (celestial)',
+      amp_hint: 'Amplitude: phương vị Mặt Trời lúc mọc hoặc lặn. App lấy vị trí ở mục 1 và giờ ở mục 2, nên hãy nhập giờ lúc ngắm. <b>Celestial horizon</b>: mép dưới Mặt Trời cao hơn đường chân trời khoảng 2/3 đường kính của nó. Ở vĩ độ cao, lệch một chút về độ cao cũng làm sai phương vị nhiều.',
+      amp_rise: 'mọc', amp_set: 'lặn', amp_zn: 'Phương vị thật của Mặt Trời lúc', amp_none: 'Ở vĩ độ và ngày này Mặt Trời không cắt đường chân trời đã chọn, không dùng Amplitude được.',
+      amp_far: hc => `Ở giờ đã nhập, Mặt Trời có Hc ${hc}, chưa phải lúc mọc hoặc lặn. Nhập giờ lúc ngắm ở mục 2 để dùng Amplitude.`,
+      tr_true: 'Hướng chập tiêu trên hải đồ ° (True)', tr_hint: 'Lúc hai tiêu thẳng hàng, đọc Gyro bearing tới tiêu. Hướng trên hải đồ phải là hướng thật (True), nhìn từ tàu về phía tiêu. Vị trí ở mục 1 chỉ dùng để tính giới hạn sai số.',
+      w_rev: 'Hai hướng gần như ngược nhau. Kiểm tra chiều ngắm: hướng ngược lại thì cộng hoặc trừ 180°.', w_big2: 'Sai số > 5°, kiểm tra lại các số đã nhập.',
       h_sky: '5 · Sky view (Bầu trời sao)', facing: 'Hướng nhìn', compass_btn: 'La bàn máy',
       slider: 'Tua thời gian (±12 giờ)', slider_reset: 'Về giờ đã nhập', slider_apply: 'Dùng giờ này để tính',
       comp_offset: 'Hiệu chỉnh la bàn máy (°, E+)',
@@ -784,6 +818,13 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
       gps_e1: 'Location permission denied. Allow it in browser settings.',
       gps_e3: 'No position after 3 minutes (no GPS or weak signal). Try again in an open place.', gps_manual: ' Enter manually.',
       night_title: 'Night mode (red)', lang_next: 'VI', lang_title: 'Chuyển sang tiếng Việt',
+      h_chk: 'Gyro Error by Amplitude / Transit',
+      amp_hor: 'When observed, the Sun’s centre was on', amp_vis: 'the visible horizon', amp_cel: 'the celestial horizon',
+      amp_hint: 'Amplitude: bearing of the Sun at sunrise or sunset. The app uses the position in section 1 and the time in section 2, so enter the time of the observation. <b>Celestial horizon</b>: the Sun’s lower limb is about 2/3 of its diameter above the visible horizon. In high latitudes a small error in altitude gives a large error in bearing.',
+      amp_rise: 'sunrise', amp_set: 'sunset', amp_zn: 'True bearing of the Sun at', amp_none: 'At this latitude and date the Sun does not cross the selected horizon, so Amplitude cannot be used.',
+      amp_far: hc => `At the entered time the Sun has Hc ${hc}, so it is not sunrise or sunset. Enter the time of observation in section 2 to use Amplitude.`,
+      tr_true: 'Charted transit bearing ° (True)', tr_hint: 'When the two marks are in line, read the gyro bearing to the marks. The charted bearing must be True, looking from the ship towards the marks. The position in section 1 is used only for the error limit.',
+      w_rev: 'The two bearings are almost opposite. Check the direction: for the reciprocal, add or subtract 180°.', w_big2: 'Error > 5° — check the values entered.',
       h_sky: '5 · Sky view', facing: 'Facing', compass_btn: 'Device compass',
       slider: 'Time travel (±12 h)', slider_reset: 'Back to entered time', slider_apply: 'Use this time',
       comp_offset: 'Device compass correction (°, E+)',
@@ -1034,10 +1075,48 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     if (age) steps.push([t('age_h'), ageHtml()]);
     return (`<div style="font-weight:600">${b.name}</div>` + steps.map(([h, x], i) => `<div class="step"><b>${i + 1}. ${h}</b>${x}</div>`).join('') + `<p class="note">${t('how_round')}</p>`).replace(/([ >])-(\d)/g, '$1−$2'); // dấu trừ cùng một kiểu
   }
+  // Hai ô kết quả: Gyro Error và (la bàn từ) Deviation = Compass Error − Variation, kèm giới hạn và điều khoản
+  const ew = (x, n) => `${Math.abs(x).toFixed(n)}°` + (Math.abs(x) < 0.5 * 10 ** -n ? '' : x > 0 ? ' E' : ' W'); // bỏ E/W chỉ khi số hiện ra là 0
+  const box = (title, val, lines) => `<div class="kpi err-box"><div class="k">${title}</div>
+        <div class="v ${val == null || Math.abs(val) < 0.005 ? '' : val > 0 ? 'e' : 'w'}">${val == null ? '—' : ew(val, 2)}</div>${lines.filter(Boolean).map(l => `<div class="s">${l}</div>`).join('')}</div>`;
+  const calc = (zn, b) => { // "Zn − Bearing = Error"
+    const e = Astro.compassError(zn, b);
+    const wrap = zn - b % 360; // hai phương vị nằm hai bên hướng Bắc → cộng 360 vào số nhỏ
+    const znTxt = (zn + (wrap < -180 ? 360 : 0)).toFixed(2), brgTxt = +(b % 360 + (wrap > 180 ? 360 : 0)).toFixed(2);
+    calc.rows = [['', 'Zn', znTxt + '°'], ['−', 'Bearing', (+brgTxt).toFixed(2) + '°'], null, ['', 'Error', `${e >= 0 ? '+' : '−'}${Math.abs(e).toFixed(2)}°`]]; // xếp cột cho tab "Cách tính"
+    return `Zn ${znTxt}° − ${brgTxt}° = ${e >= 0 ? '+' : ''}${e.toFixed(2)}°`;
+  };
+  const side = e => Math.abs(e) < 0.05 ? t('negl') : e > 0 ? t('low') : t('high');
+  const limLine = (type, l) => !l ? '' : `${t('lim_word')} ±${l.limit == null ? '0.75° × sec φ' : l.limit.toFixed(2) + '°'} · ` +
+    (l.limit == null ? t('lim_lat') : `<b class="${l.over ? 'over' : ''}">${l.over ? t('lim_over') : t('lim_ok')}</b>`) +
+    `<div class="law"><b>${t('lim_basis')}: ${t('lim_ref_' + type)}</b>${t('lim_req_' + type)} <a href="#refCard">${t('ref_more')}</a></div>`;
+  const num = i => $(i).validity.badInput ? -1 : $(i).value.trim() === '' ? NaN : parseFloat($(i).value); // gõ sai → -1 → báo lỗi
+  // Thẻ Amplitude / Transit: hướng thật tính từ Dec và Lat, hoặc lấy trên hải đồ, rồi so với Gyro bearing
+  function gyroBox(zn, id, lat) {
+    const b = num(id), warn = (c, w) => `<div class="warn ${c}">${w}</div>`;
+    if (Number.isNaN(b)) return '';
+    if (b < 0 || b > 360) return warn('bad', t('brg_range'));
+    const e = Astro.compassError(zn, b), l = lat == null ? null : Astro.compassLimit('gyro', e, lat), a = Math.abs(e);
+    return `<div class="big" style="margin-top:12px">${box(t('gyro_title'), e, [`${calc(zn, b)} · ${side(e)}`, limLine('gyro', l)])}</div>` +
+      (a > 170 ? warn('bad', t('w_rev')) : a > 5 ? warn('bad', t('w_big2')) : l && l.over ? warn('bad', t('w_lim_gyro')(a.toFixed(2), l.limit.toFixed(2))) : '');
+  }
+  function renderChecks(p, tm) {
+    const warn = w => `<div class="warn bad">${w}</div>`, tr = num('trTrue');
+    $('trOut').innerHTML = Number.isNaN(tr) ? '' : tr < 0 || tr > 360 ? warn(t('brg_range')) : gyroBox(tr % 360, 'trBrg', p.err ? null : p.lat);
+    if (p.err || tm.err) { $('ampOut').innerHTML = warn(p.err || tm.err); return; }
+    const r = Astro.compute('sun', tm.date, p.lat, p.lon), rising = r.lha >= 180, h = +$('ampHor').value, a = Astro.amplitude(r.dec, p.lat, rising, h);
+    if (!a) { $('ampOut').innerHTML = warn(t('amp_none')); return; }
+    if (Math.abs(r.hc - h) > 3 || Math.abs(Astro.compassError(a.zn, r.zn)) > 3) { $('ampOut').innerHTML = `<div class="warn">${t('amp_far')(dm(r.hc))}</div>`; return; } // ngoài giờ mọc/lặn thì không đưa số, tránh nhầm phía Đông / Tây
+    const s = x => (x < 0 ? '−' : '') + Math.abs(x).toFixed(2) + '°';
+    $('ampOut').innerHTML = `<div class="big" style="margin-top:12px"><div class="kpi err-box"><div class="k">${t('amp_zn')} ${t(rising ? 'amp_rise' : 'amp_set')}</div><div class="v">${zn1(a.zn)}°</div>
+      <div class="s">Amplitude ${rising ? 'E' : 'W'} ${Math.abs(a.amp).toFixed(1)}° ${a.amp < 0 ? 'S' : 'N'} · Dec ${decNS(r.dec)}</div>
+      <div class="s">${h ? `sin A = (sin Dec − sin Lat × sin Hc) / (cos Lat × cos Hc), Hc = ${s(h)}` : 'sin A = sin Dec / cos Lat'} → A = ${s(a.amp)}</div></div></div>` + gyroBox(a.zn, 'ampBrg', p.lat);
+  }
   function render() {
     scheduleSky();
     const out = $('result');
     const p = readPos(), tm = readUtc();
+    renderChecks(p, tm);
     $('utcLine').textContent = tm.date ? `UTC: ${fmtHMS(tm.date)}` : '';
     $('sunLine').innerHTML = p.err || tm.err || !Astro.sunRiseSet ? '' : sunText(tm.date, p); // mạng chậm có thể còn astro.js cũ → chỉ ẩn dòng này
     if (p.err || tm.err) { out.innerHTML = $('paneHow').innerHTML = `<div class="warn bad">${p.err || tm.err}</div>`; $('resTable').innerHTML = ''; $('pinName').innerHTML = `<span style="color:var(--err)">${p.err || tm.err}</span>`; ['pinZn', 'pinHc', 'pinErr'].forEach(i => { $(i).textContent = '—'; $(i).className = ''; }); return; }
@@ -1049,24 +1128,9 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     const brg = $('brg').validity.badInput || $('pinBrg').validity.badInput ? -1 : brgStr === '' ? NaN : parseFloat(brgStr); // gõ sai → báo lỗi
     const brgOk = !Number.isNaN(brg) && brg >= 0 && brg <= 360; // 360 = Bắc
 
-    // Hai ô kết quả: Gyro Error và (la bàn từ) Deviation = Compass Error − Variation, kèm giới hạn và điều khoản
-    const ew = (x, n) => `${Math.abs(x).toFixed(n)}°` + (Math.abs(x) < 0.5 * 10 ** -n ? '' : x > 0 ? ' E' : ' W'); // bỏ E/W chỉ khi số hiện ra là 0
-    const box = (title, val, lines) => `<div class="kpi err-box"><div class="k">${title}</div>
-          <div class="v ${val == null || Math.abs(val) < 0.005 ? '' : val > 0 ? 'e' : 'w'}">${val == null ? '—' : ew(val, 2)}</div>${lines.filter(Boolean).map(l => `<div class="s">${l}</div>`).join('')}</div>`;
-    const calc = b => { // "Zn − Bearing = Error"
-      const e = Astro.compassError(r.zn, b);
-      const wrap = r.zn - b % 360; // hai phương vị nằm hai bên hướng Bắc → cộng 360 vào số nhỏ
-      const znTxt = (r.zn + (wrap < -180 ? 360 : 0)).toFixed(2), brgTxt = +(b % 360 + (wrap > 180 ? 360 : 0)).toFixed(2);
-      calc.rows = [['', 'Zn', znTxt + '°'], ['−', 'Bearing', (+brgTxt).toFixed(2) + '°'], null, ['', 'Error', `${e >= 0 ? '+' : '−'}${Math.abs(e).toFixed(2)}°`]]; // xếp cột cho tab "Cách tính"
-      return `Zn ${znTxt}° − ${brgTxt}° = ${e >= 0 ? '+' : ''}${e.toFixed(2)}°`;
-    };
-    const errStep = (name, b, e) => { calc(b); return [calc.rows, `${name} Error = ${ew(e, 2)}`]; };
-    const side = e => Math.abs(e) < 0.05 ? t('negl') : e > 0 ? t('low') : t('high');
+    const errStep = (name, b, e) => { calc(r.zn, b); return [calc.rows, `${name} Error = ${ew(e, 2)}`]; };
     // null = không so: thiên thể dưới chân trời (không ngắm được, số nhập có chỗ sai) hoặc mạng chậm còn astro.js cũ
     const limOf = (type, x) => r.hc < BELOW || !Astro.compassLimit ? null : Astro.compassLimit(type, x, p.lat);
-    const limLine = (type, l) => !l ? '' : `${t('lim_word')} ±${l.limit == null ? '0.75° × sec φ' : l.limit.toFixed(2) + '°'} · ` +
-      (l.limit == null ? t('lim_lat') : `<b class="${l.over ? 'over' : ''}">${l.over ? t('lim_over') : t('lim_ok')}</b>`) +
-      `<div class="law"><b>${t('lim_basis')}: ${t('lim_ref_' + type)}</b>${t('lim_req_' + type)} <a href="#refCard">${t('ref_more')}</a></div>`;
     const limWarns = [];
     let errHtml = '', big = false;
     const errSteps = []; // phép trừ của từng la bàn, cho tab "Cách tính"
@@ -1074,12 +1138,11 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     if (brgOk) {
       const e = Astro.compassError(r.zn, brg), l = limOf('gyro', e);
       errSteps.push(errStep('Gyro', brg, e));
-      errHtml += box(t('gyro_title'), e, [`${calc(brg)} · ${side(e)}`, limLine('gyro', l)]);
+      errHtml += box(t('gyro_title'), e, [`${calc(r.zn, brg)} · ${side(e)}`, limLine('gyro', l)]);
       if (l && l.over) limWarns.push(['bad', t('w_lim_gyro')(Math.abs(e).toFixed(2), l.limit.toFixed(2))]);
       pinVal = e; pinLim = l;
       big = Math.abs(e) > 5;
     } else if (!Number.isNaN(brg)) errHtml += box(t('gyro_title'), null, [t('brg_range')]);
-    const num = i => $(i).validity.badInput ? -1 : $(i).value.trim() === '' ? NaN : parseFloat($(i).value); // gõ sai → -1 → báo lỗi
     const mb = num('mbrg'), va = num('vari');
     if (mb >= 0 && mb <= 360) {
       const e = Astro.compassError(r.zn, mb);
@@ -1087,12 +1150,12 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
       if (va >= 0 && va <= 180) {
         const v = $('varH').value === 'W' ? -va : va, d = Astro.compassError(e, v), l = limOf('mag', d);
         errSteps.push([[['', 'Error', ew(e, 2)], ['−', 'Var', ew(v, 2)], null, ['', 'Dev', ew(d, 2)]], `Deviation = ${ew(d, 2)}`]);
-        errHtml += box(t('dev_title'), d, [`Error: ${calc(mb)}`, `Dev = Error ${ew(e, 2)} − Var ${ew(v, 2)} = ${ew(d, 2)}`, limLine('mag', l)]);
+        errHtml += box(t('dev_title'), d, [`Error: ${calc(r.zn, mb)}`, `Dev = Error ${ew(e, 2)} − Var ${ew(v, 2)} = ${ew(d, 2)}`, limLine('mag', l)]);
         if (l && l.over) limWarns.push(['bad', t('w_lim_mag')(Math.abs(d).toFixed(2), l.limit.toFixed(2))]);
         big = big || Math.abs(d) > 5;
         if (Number.isNaN(brg)) { pinLbl = 'Mag Dev'; pinVal = d; pinLim = l; } // chỉ đo la bàn từ
       } else {
-        errHtml += box(t('mag_title'), e, [`${calc(mb)} · ${side(e)}`, t('lim_var')]);
+        errHtml += box(t('mag_title'), e, [`${calc(r.zn, mb)} · ${side(e)}`, t('lim_var')]);
         if (Math.abs(e) > 30) limWarns.push(['bad', t('w_mag_big')]); // Error còn gồm Variation nên ngưỡng rộng hơn 5°
         if (Number.isNaN(brg)) { pinLbl = 'Mag Err'; pinVal = e; }
       }
@@ -1634,7 +1697,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     if (Array.isArray(a) && a.length === 7) { POS_IDS.concat('zd').forEach((id, i) => { $(id).value = a[i]; }); posNote = 'pos_last'; }
   } catch (e) {}
   POS_IDS.forEach(id => $(id).addEventListener('input', () => { if (gpsStop) gpsStop(); posNote = ''; gpsSay = null; setGpsStatus('info', ''); }));
-  ['latD', 'latM', 'latH', 'lonD', 'lonM', 'lonH', 'utcDate', 'utcTime', 'ztDate', 'ztTime', 'zd', 'body', 'brg', 'mbrg', 'vari', 'varH']
+  ['latD', 'latM', 'latH', 'lonD', 'lonM', 'lonH', 'utcDate', 'utcTime', 'ztDate', 'ztTime', 'zd', 'body', 'brg', 'mbrg', 'vari', 'varH', 'ampHor', 'ampBrg', 'trTrue', 'trBrg']
     .forEach(id => { $(id).addEventListener('input', render); $(id).addEventListener('change', render); });
   $('starFilter').addEventListener('input', e => { fillBodies(e.target.value, true); render(); });
   // ghi lịch sử khi người dùng chọn hẳn: chọn trong danh sách, hoặc gõ tìm xong rời ô tìm
@@ -1715,6 +1778,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
   $('tabUtc').addEventListener('click', () => setMode('utc'));
   $('tabZt').addEventListener('click', () => setMode('zt'));
   ['tabRes', 'tabHow'].forEach(id => $(id).addEventListener('click', () => { const how = id === 'tabHow'; $('tabHow').setAttribute('aria-selected', how); $('tabRes').setAttribute('aria-selected', !how); $('paneHow').hidden = !how; $('paneRes').hidden = how; }));
+  ['tabAmp', 'tabTr'].forEach(id => $(id).addEventListener('click', () => { const tr = id === 'tabTr'; $('tabTr').setAttribute('aria-selected', tr); $('tabAmp').setAttribute('aria-selected', !tr); $('paneTr').hidden = !tr; $('paneAmp').hidden = tr; }));
   $('nowBtn').addEventListener('click', setNow);
   $('gpsBtn').addEventListener('click', getGps);
   $('gpsUse').addEventListener('click', () => { gpsStop(); useGps(gpsCoarse); });
@@ -1753,7 +1817,7 @@ if (GOOGLE_CLIENT_ID && !gateAuthed()) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
     // Có bản mới? So VERSION trong sw.js trên mạng với APP_VER của trang đang mở.
     // Kiểm tra lúc mở app, lúc quay lại app (từ nền) và lúc có mạng trở lại.
-    const APP_VER = 'azimuth-v62'; // luôn tăng cùng VERSION trong sw.js và astro.js?v=
+    const APP_VER = 'azimuth-v63'; // luôn tăng cùng VERSION trong sw.js và astro.js?v=
     const checkUpdate = async () => {
       if (!navigator.onLine || document.hidden) return;
       try {
